@@ -1,0 +1,573 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="../assets/favicon-pdw.png">
+<title>Effet flipbook sur une vidéo en ligne | Pedraw</title>
+<meta name="description" content="Transforme une vidéo ou un GIF en flipbook scanné : pages décalées, grain argentique, poussière, rythme réglable, et export MP4. Outil gratuit, dans le navigateur.">
+<link rel="canonical" href="https://pierrehajji-lang.github.io/pedraw/feuilleteur/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Pedraw">
+<meta property="og:locale" content="fr_FR">
+<meta property="og:title" content="Effet flipbook sur une vidéo en ligne | Pedraw">
+<meta property="og:description" content="Transforme une vidéo ou un GIF en flipbook scanné : pages décalées, grain argentique, poussière, rythme réglable, et export MP4.">
+<meta property="og:url" content="https://pierrehajji-lang.github.io/pedraw/feuilleteur/">
+<meta property="og:image" content="https://pierrehajji-lang.github.io/pedraw/portfolio/assets/img/partage.jpg">
+<link rel="stylesheet" href="../assets/outils.css?v=4">
+<script src="../assets/outils.js"></script>
+<style>
+#stage canvas{display:block;max-width:100%;max-height:calc(62vh - 48px);width:auto;height:auto}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chips button{border:1px solid var(--line);background:transparent;padding:5px 12px;font:inherit;font-size:13px;cursor:pointer;color:var(--ink)}
+.chips button:hover{border-color:var(--ink)}
+.swatches{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.swatches .tx{width:26px;height:26px}
+.toolbar .meta{color:var(--muted);font-size:13.5px}
+.toolbar #pageNo{margin-left:auto;font-weight:600;font-variant-numeric:tabular-nums}
+</style>
+</head>
+<body>
+
+<header class="top">
+  <a href="../index.html" class="home" title="Retour à la boîte à outils"><svg class="ic" viewBox="0 0 24 24"><path d="M15 18l-6-6 6-6"/></svg><span class="logo" data-logo="contour"></span></a>
+  <div class="sep"></div>
+  <div>
+    <h1>Le <em>feuilleteur</em></h1>
+    <p>Transforme une vidéo en flipbook scanné, puis exporte en MP4</p>
+  </div>
+  <button class="btn" id="helpBtn" data-ic="info"><span>Comment ça marche ?</span></button>
+</header>
+
+<div class="app">
+<aside class="panel">
+
+  <section class="step" id="step1">
+    <div class="step-h"><span class="num">1</span><h2>Ta vidéo</h2></div>
+    <div id="drop" class="drop" tabindex="0" role="button" aria-label="Choisir une vidéo ou un GIF">
+      <svg class="ic" viewBox="0 0 24 24"><path d="M12 15V4M7.5 8.5 12 4l4.5 4.5"/><path d="M4 15v3.5A1.5 1.5 0 0 0 5.5 20h13a1.5 1.5 0 0 0 1.5-1.5V15"/></svg>
+      <strong>Dépose ta vidéo ici</strong>
+      <span>ou clique pour la choisir · MP4, MOV, WebM, GIF</span>
+    </div>
+    <button class="btn" id="sample" style="width:100%;margin-top:8px" data-ic="sparkle">Essayer avec un exemple</button>
+    <div id="fileInfo" class="file hide">
+      <canvas id="thumb" width="112" height="112"></canvas>
+      <div><b id="fname"></b><span id="fpx"></span></div>
+      <button class="btn" id="change">Changer</button>
+    </div>
+    <input type="file" id="file" accept="video/*,image/gif" hidden>
+  </section>
+
+  <section class="step locked" id="step2">
+    <div class="step-h"><span class="num">2</span><h2>Le rythme</h2></div>
+    <div id="rRythme"></div>
+    <div class="row">
+      <span><b>Aller-retour</b><span class="tip" tabindex="0" data-tip="Le flipbook se feuillette dans un sens puis revient en arrière : la boucle ne saute jamais.">?</span></span>
+      <input type="checkbox" class="switch" id="boom">
+    </div>
+  </section>
+
+  <section class="step locked" id="step3">
+    <div class="step-h"><span class="num">3</span><h2>Le scan</h2></div>
+    <div class="lbl">Styles tout prêts</div>
+    <div class="chips" id="presets"></div>
+    <div id="rScan"></div>
+  </section>
+
+  <section class="step locked" id="step4">
+    <div class="step-h"><span class="num">4</span><h2>Le rendu</h2></div>
+    <div class="seg" data-name="style">
+      <button data-v="couleur" aria-pressed="true">Couleur<small>d'origine</small></button>
+      <button data-v="nb" aria-pressed="false">N&amp;B<small>gris</small></button>
+      <button data-v="bichromie" aria-pressed="false">Encre<small>une couleur</small></button>
+      <button data-v="photocopie" aria-pressed="false">Photocopie<small>tramé</small></button>
+    </div>
+    <div id="inkBox" class="hide">
+      <div class="lbl">Couleur de l'encre</div>
+      <div class="swatches" id="inks"></div>
+    </div>
+    <div class="lbl">Papier</div>
+    <div class="swatches" id="papers"></div>
+    <div id="rRendu"></div>
+  </section>
+
+  <section class="step locked" id="step5">
+    <div class="step-h"><span class="num">5</span><h2>L'export</h2></div>
+    <div class="seg" data-name="fmt">
+      <button data-v="orig" aria-pressed="true">Original<small>source</small></button>
+      <button data-v="1:1" aria-pressed="false">1:1<small>carré</small></button>
+      <button data-v="4:5" aria-pressed="false">4:5<small>post</small></button>
+      <button data-v="9:16" aria-pressed="false">9:16<small>reel</small></button>
+    </div>
+    <p class="hint" id="fmtHint"></p>
+    <div class="run-wrap"><button class="btn primary big" id="export" disabled data-ic="download">Exporter en MP4</button></div>
+  </section>
+</aside>
+
+<main class="work">
+  <div class="toolbar">
+    <button class="btn" id="play" disabled data-ic="pause"><span>Pause</span></button>
+    <button class="btn" id="reseed" disabled data-ic="dice" title="Nouveau hasard pour les décalages, le rythme et la poussière">Autre tirage</button>
+    <span class="meta" id="meta"></span>
+    <span class="meta" id="pageNo"></span>
+  </div>
+
+  <div class="viewer" id="viewer">
+    <div class="empty" id="empty">
+      <h3>Prêt à feuilleter ?</h3>
+      <p>Dépose une vidéo ou un GIF à gauche : chaque image devient une page de carnet, scannée de travers, avec du grain et de la poussière.</p>
+      <div class="how">
+        <div><svg class="ic" viewBox="0 0 24 24"><path d="M12 15V4M7.5 8.5 12 4l4.5 4.5"/><path d="M4 15v3.5A1.5 1.5 0 0 0 5.5 20h13a1.5 1.5 0 0 0 1.5-1.5V15"/></svg><b>1. Importe</b>Une vidéo MP4, MOV ou un GIF animé.</div>
+        <div><svg class="ic" viewBox="0 0 24 24"><rect x="5" y="3" width="13" height="17" rx="1"/><path d="M8 7h7M8 11h7"/><path d="M8 20v1h12V6h-1"/></svg><b>2. Feuillette</b>Rythme, décalage, grain, papier : tout se règle en direct.</div>
+        <div><svg class="ic" viewBox="0 0 24 24"><path d="M12 4v11M7.5 10.5 12 15l4.5-4.5"/><path d="M4 17v1.5A1.5 1.5 0 0 0 5.5 20h13a1.5 1.5 0 0 0 1.5-1.5V17"/></svg><b>3. Exporte</b>Un MP4 prêt pour Instagram, en carré, 4:5 ou 9:16.</div>
+      </div>
+    </div>
+    <div id="stage" class="hide"><canvas id="view"></canvas></div>
+    <div class="busy hide" id="busy"><div class="spin"></div><span id="busyTxt">Calcul…</span></div>
+  </div>
+</main>
+</div>
+<footer class="pdw-footer">
+  <nav class="autres" aria-label="Autres outils">Autres outils gratuits : <a href="../separateur/">Séparateur de couleurs pour sérigraphie</a> · <a href="../brodeur/">Convertir un logo en broderie DST</a> · <a href="../textureur/">Ajouter une texture à une image</a> · <a href="../gribouilleur/">Dessin animé tremblé et GIF</a> · <a href="../mockup/">Mockup t-shirt 3D</a></nav>
+  <div class="social">
+    <a href="https://www.instagram.com/pedraw_graph/" target="_blank" rel="noopener">INSTA <svg width="10" height="10" viewBox="0 0 10 10" aria-hidden="true"><path d="M2 8L8 2M3 2h5v5" stroke="currentColor" stroke-width="1.2" fill="none"/></svg></a>
+    <a href="https://www.linkedin.com/in/pierre-hajji-38a834296/" target="_blank" rel="noopener">LNKDN <svg width="10" height="10" viewBox="0 0 10 10" aria-hidden="true"><path d="M2 8L8 2M3 2h5v5" stroke="currentColor" stroke-width="1.2" fill="none"/></svg></a>
+    <a href="https://www.behance.net/" target="_blank" rel="noopener">Bē <svg width="10" height="10" viewBox="0 0 10 10" aria-hidden="true"><path d="M2 8L8 2M3 2h5v5" stroke="currentColor" stroke-width="1.2" fill="none"/></svg></a>
+  </div>
+  <p class="mega"><a href="../portfolio/" aria-label="Pedraw, voir le portfolio">Ped<img class="r" src="../portfolio/assets/img/r-rond.png" alt="r">aw</a></p>
+</footer>
+
+<div class="modal hide" id="help" role="dialog" aria-modal="true" aria-labelledby="helpTitle">
+  <div class="modal-box">
+    <button class="btn icon close" id="helpClose" aria-label="Fermer" data-ic="x"></button>
+    <h2 id="helpTitle">Le petit lexique du flipbook</h2>
+    <p>Les mots de l'outil, en une phrase chacun.</p>
+    <div class="gloss">
+      <div><b data-ic="film">Page</b>Une image de ta vidéo, posée sur une feuille de papier comme dans un carnet qu'on feuillette.</div>
+      <div><b data-ic="film">Pages par seconde</b>Combien de feuilles défilent chaque seconde. <em>4</em> = saccadé et lent, <em>12</em> = dessin animé, <em>24</em> = presque fluide.</div>
+      <div><b data-ic="film">Vitesse du film</b>Ralentit ou accélère la vidéo d'origine. À 50 %, le mouvement dure deux fois plus longtemps.</div>
+      <div><b data-ic="dice">Irrégularité</b>Certaines pages restent un peu plus longtemps que d'autres, comme un pouce qui feuillette à la main.</div>
+      <div><b data-ic="film">Tourne-page</b>On voit la page partir sur le côté avant la suivante, au lieu d'un changement sec.</div>
+      <div><b data-ic="dice">Décalage et rotation</b>Chaque feuille est posée un peu de travers sur le scanner : c'est ce qui donne l'effet « fait main ».</div>
+      <div><b data-ic="film">Transparence</b>La page d'après se devine à travers le papier, comme une feuille fine.</div>
+      <div><b data-ic="film">Grain</b>Des petits points qui imitent la pellicule argentique ou le capteur d'un scanner.</div>
+      <div><b data-ic="film">Photocopie</b>Le dessin passe en une seule encre, en points pleins ou vides, comme un vieux photocopieur.</div>
+      <div><b data-ic="download">MP4</b>Le format vidéo que tout le monde lit : Instagram, TikTok, WhatsApp, PowerPoint.</div>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast" role="status"></div>
+
+<script>
+// ============ Petits outils ============
+const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
+const mk = (w, h) => Object.assign(document.createElement('canvas'), {width:w, height:h});
+const hex2rgb = h => [1,3,5].map(i => parseInt(h.slice(i,i+2),16));
+const TAU = Math.PI * 2;
+function rng(a){ return () => { a|=0; a=a+0x6D2B79F5|0; let t=Math.imul(a^a>>>15,1|a); t=t+Math.imul(t^t>>>7,61|t)^t; return ((t^t>>>14)>>>0)/4294967296; }; }
+let toastT; function toast(t){ const e=$('#toast'); e.textContent=t; e.classList.add('on'); clearTimeout(toastT); toastT=setTimeout(()=>e.classList.remove('on'),4200); }
+const busy = (on, t='Calcul…') => { $('#busy').classList.toggle('hide', !on); $('#busyTxt').textContent = t; };
+function save(blob, name){ const a = Object.assign(document.createElement('a'), {href:URL.createObjectURL(blob), download:name}); a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000); }
+
+const IC = {
+  info:'<circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/>', x:'<path d="M6 6l12 12M18 6 6 18"/>',
+  download:'<path d="M12 4v11M7.5 10.5 12 15l4.5-4.5"/><path d="M4 17v1.5A1.5 1.5 0 0 0 5.5 20h13a1.5 1.5 0 0 0 1.5-1.5V17"/>',
+  sparkle:'<path d="m12 3 1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z"/>',
+  dice:'<rect x="4" y="4" width="16" height="16" rx="3"/><path d="M9 9h.01M15 15h.01M15 9h.01M9 15h.01"/>',
+  play:'<path d="M7 5v14l11-7z"/>', pause:'<path d="M8 5v14M16 5v14"/>',
+  film:'<rect x="5" y="3" width="13" height="17" rx="1"/><path d="M8 20v1h12V6h-1"/>',
+};
+const ic = n => `<svg class="ic" viewBox="0 0 24 24" aria-hidden="true">${IC[n]}</svg>`;
+$$('[data-ic]').forEach(el => el.insertAdjacentHTML('afterbegin', ic(el.dataset.ic)));
+
+// ============ Réglages ============
+// [id, nom, min, max, valeur, pas, unité, bulle d'aide] ; « re » = il faut redécouper les pages de la vidéo
+const RANGES = {
+  rRythme: [
+    ['fps','Pages par seconde',2,24,8,1,' /s','Combien de feuilles défilent chaque seconde. Peu = flips lents et saccadés, beaucoup = presque fluide.', 're'],
+    ['speed','Vitesse du film',25,200,100,5,' %','Ralentit ou accélère le mouvement de la vidéo d\'origine.', 're'],
+    ['irr','Irrégularité',0,100,25,1,' %','Certaines pages restent plus longtemps que d\'autres, comme un pouce qui feuillette à la main.'],
+    ['flip','Tourne-page',0,60,0,1,' %','Montre la page qui part sur le côté. 0 % = changement sec, 60 % = on voit bien chaque feuille tourner.'],
+  ],
+  rScan: [
+    ['jitter','Décalage',0,100,30,1,' %','De combien chaque feuille glisse d\'une page à l\'autre sur le scanner.'],
+    ['rot','Rotation',0,100,25,1,' %','De combien chaque feuille est posée de travers.'],
+    ['edge','Bord de feuille visible',0,15,0,1,' %','Laisse voir le fond sombre du scanner autour de la feuille.'],
+    ['margin','Marge blanche',0,25,6,1,' %','L\'espace de papier autour du dessin.'],
+    ['ghost','Transparence du papier',0,100,15,1,' %','La page suivante se devine à travers la feuille.'],
+    ['light','Lumière inégale',0,100,30,1,' %','Un côté du scan plus sombre que l\'autre, comme un couvercle mal fermé.'],
+  ],
+  rRendu: [
+    ['contrast','Contraste',50,200,110,5,' %','Durcit ou adoucit le dessin.'],
+    ['grain','Grain',0,100,35,1,' %','Les petits points de la pellicule argentique.'],
+    ['gsize','Taille du grain',1,4,1.5,.5,'×','Plus grand = grain plus gros et plus doux.'],
+    ['dust','Poussière',0,100,30,1,' %','Points et cheveux : une moitié reste collée sur la vitre du scanner, l\'autre change à chaque page.'],
+  ],
+};
+const REDO = new Set();
+for (const [box, list] of Object.entries(RANGES)) $('#'+box).innerHTML = list.map(([id, n, min, max, v, st, u, tip, re]) => {
+  if (re) REDO.add(id);
+  return `<div class="range"><div class="range-h"><span>${n}<span class="tip" tabindex="0" data-tip="${tip}">?</span></span><output for="${id}"></output></div>
+    <input type="range" id="${id}" min="${min}" max="${max}" step="${st}" value="${v}" data-u="${u}"></div>`;
+}).join('');
+const showVal = el => el.previousElementSibling.querySelector('output').textContent = (el.dataset.u === '×' ? '×' : '') + String(+el.value).replace('.', ',') + (el.dataset.u === '×' ? '' : el.dataset.u);
+
+const O = { style:'couleur', fmt:'orig', paper:'#ffffff', ink:'#151515', boom:false };
+const read = () => $$('input[type=range]').forEach(el => O[el.id] = +el.value);
+read(); $$('input[type=range]').forEach(showVal);
+
+// Pastilles de couleur (papier, encre), avec une pastille arc-en-ciel pour choisir librement
+function swatches(box, key, cols){
+  const el = $(box);
+  el.innerHTML = cols.map(([c, n]) => `<button class="tx" style="background:${c}" data-c="${c}" title="${n}" aria-label="${n}" aria-pressed="${c === O[key]}"></button>`).join('')
+    + `<label class="tx custom" title="Autre couleur"><input type="color" value="${O[key]}" aria-label="Autre couleur"></label>`;
+  const pick = c => { O[key] = c; el.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', b.dataset.c === c)); changed(); };
+  el.onclick = e => { const b = e.target.closest('button'); b && pick(b.dataset.c); };
+  el.querySelector('input').oninput = e => pick(e.target.value);
+  return pick;
+}
+const pickPaper = swatches('#papers', 'paper', [['#ffffff','Blanc'],['#f4efe3','Ivoire'],['#e9dcc0','Kraft clair'],['#dedcd6','Gris recyclé']]);
+const pickInk = swatches('#inks', 'ink', [['#151515','Noir'],['#2b4bb5','Bleu riso'],['#e0402a','Rouge'],['#1e7a4f','Vert']]);
+
+function setSeg(name, v){ $$(`.seg[data-name="${name}"] button`).forEach(b => b.setAttribute('aria-pressed', b.dataset.v === v)); O[name] = v; }
+$$('.seg').forEach(s => s.onclick = e => {
+  const b = e.target.closest('button'); if (!b) return;
+  setSeg(s.dataset.name, b.dataset.v);
+  if (s.dataset.name === 'fmt') resize(); else changed();
+});
+
+const PRESETS = {
+  'Scan propre': { jitter:12, rot:8, edge:0, ghost:8, light:12, grain:12, gsize:1, dust:8, contrast:105, style:'couleur', paper:'#ffffff' },
+  'Argentique': { jitter:25, rot:15, edge:0, ghost:12, light:45, grain:75, gsize:2, dust:45, contrast:125, style:'nb', paper:'#f4efe3' },
+  'Photocopie': { jitter:45, rot:40, edge:5, ghost:20, light:25, grain:30, gsize:1, dust:60, contrast:140, style:'photocopie', ink:'#151515', paper:'#ffffff' },
+  'Riso': { jitter:30, rot:20, edge:0, ghost:10, light:15, grain:45, gsize:1.5, dust:20, contrast:120, style:'bichromie', ink:'#2b4bb5', paper:'#f4efe3' },
+  'Carnet usé': { jitter:60, rot:60, edge:8, ghost:35, light:55, grain:50, gsize:2.5, dust:80, contrast:115, style:'couleur', paper:'#e9dcc0' },
+};
+$('#presets').innerHTML = Object.keys(PRESETS).map(n => `<button>${n}</button>`).join('');
+$('#presets').onclick = e => {
+  const p = PRESETS[e.target.closest('button')?.textContent]; if (!p) return;
+  for (const [k, v] of Object.entries(p)){ const el = $('#'+k); if (el){ el.value = v; showVal(el); } }
+  setSeg('style', p.style); if (p.ink) pickInk(p.ink); pickPaper(p.paper);
+};
+
+// ============ État ============
+const S = { src:null, dur:0, aspect:1, name:'flipbook', pages:[], own:false, seq:[], holds:[], ends:[], total:0, W:1080, H:1080, seed:1, job:0, t:0, last:0, playing:true };
+const MAXP = 240, LONG = 900;   // pages max et taille max d'une page en mémoire (sinon la RAM explose)
+const cache = new Map();
+
+function changed(){
+  read();
+  $('#inkBox').classList.toggle('hide', !['bichromie','photocopie'].includes(O.style));
+  cache.clear();
+}
+let redoT;
+$$('input[type=range]').forEach(el => el.addEventListener('input', () => {
+  showVal(el); changed();
+  if (REDO.has(el.id)){ clearTimeout(redoT); redoT = setTimeout(sample, 350); }
+  else if (el.id === 'irr') build();
+}));
+$('#boom').onchange = () => { O.boom = $('#boom').checked; build(); };
+
+// ============ Import ============
+const fit = (w, h) => { const k = Math.min(1, LONG / Math.max(w, h)); return {resizeWidth: Math.max(1, Math.round(w*k)), resizeHeight: Math.max(1, Math.round(h*k)), resizeQuality:'high'}; };
+
+async function loadFile(file){
+  if (!file) return;
+  try {
+    busy(true, 'Lecture du fichier…');
+    let src;
+    if (file.type === 'image/gif' || /\.gif$/i.test(file.name)){
+      if (!('ImageDecoder' in window)) throw new Error('Ton navigateur ne lit pas les GIF animés ici : ouvre l\'outil dans Chrome ou Arc.');
+      const dec = new ImageDecoder({data: await file.arrayBuffer(), type:'image/gif'});
+      await dec.tracks.ready;
+      const n = dec.tracks.selectedTrack.frameCount, frames = []; let t = 0, w = 0, h = 0;
+      for (let i=0; i<n; i++){
+        const {image} = await dec.decode({frameIndex:i});
+        w = image.displayWidth; h = image.displayHeight;
+        frames.push({bmp: await createImageBitmap(image, fit(w, h)), t});
+        t += image.duration > 20000 ? image.duration/1e6 : .1;   // un GIF à 0 ms est lu à 100 ms par les navigateurs
+        image.close();
+      }
+      dec.close();
+      src = {kind:'frames', frames, dur:t, w, h};
+    } else {
+      const v = Object.assign(document.createElement('video'), {muted:true, playsInline:true, preload:'auto', src:URL.createObjectURL(file)});
+      await new Promise((ok, ko) => { v.onloadeddata = ok; v.onerror = () => ko(new Error('Cette vidéo ne se lit pas dans le navigateur. Essaie en MP4 (H.264).')); });
+      if (!isFinite(v.duration) || !v.duration) throw new Error('Impossible de connaître la durée de cette vidéo. Essaie en MP4.');
+      src = {kind:'video', video:v, dur:v.duration, w:v.videoWidth, h:v.videoHeight};
+    }
+    setSource(src, file.name);
+  } catch (e){ busy(false); toast(e.message || 'Ce fichier ne se lit pas.'); }
+}
+
+async function sampleClip(){   // l'exemple : une balle qui rebondit, dessinée à la main par le code
+  const frames = [], n = 48;
+  for (let i=0; i<n; i++){
+    const c = mk(900, 720), x = c.getContext('2d'), p = i/n, b = Math.abs(Math.sin(p*Math.PI*3)), y = 560 - b*380, sq = b < .15 ? 1 + (.15-b)*2.2 : 1 - b*.06, cx = 160 + p*580;
+    x.fillStyle = '#fff'; x.fillRect(0, 0, 900, 720);
+    x.strokeStyle = '#111'; x.lineWidth = 7; x.lineCap = 'round'; x.beginPath(); x.moveTo(90, 622); x.lineTo(810, 618); x.stroke();
+    x.fillStyle = `rgba(0,0,0,${.25 - b*.15})`; x.beginPath(); x.ellipse(cx, 630, 70*(1 - b*.5), 12, 0, 0, TAU); x.fill();
+    x.fillStyle = '#e0402a'; x.beginPath(); x.ellipse(cx, y + 60*(1 - 1/sq), 60*sq, 60/sq, 0, 0, TAU); x.fill();
+    x.lineWidth = 6; x.stroke();
+    x.strokeStyle = '#fff'; x.lineWidth = 8; x.beginPath(); x.arc(cx - 18, y - 16, 24, Math.PI*1.05, Math.PI*1.5); x.stroke();
+    frames.push({bmp: await createImageBitmap(c, fit(900, 720)), t: i/24});
+  }
+  setSource({kind:'frames', frames, dur:n/24, w:900, h:720}, 'exemple-balle.mp4');
+}
+
+function setSource(src, name){
+  const old = S.src;
+  if (old?.kind === 'video'){ URL.revokeObjectURL(old.video.src); old.video.removeAttribute('src'); }
+  if (old?.kind === 'frames') old.frames.forEach(f => f.bmp.close());
+  if (S.own) S.pages.forEach(b => b.close());
+  S.pages = []; S.own = false;
+  S.src = src; S.dur = src.dur; S.aspect = src.w / src.h; S.name = name.replace(/\.[^.]+$/, '') || 'flipbook';
+  $('#fname').textContent = name;
+  $('#fpx').textContent = `${src.w} × ${src.h} px · ${S.dur.toFixed(1).replace('.', ',')} s`;
+  $('#drop').classList.add('hide'); $('#sample').classList.add('hide'); $('#fileInfo').classList.remove('hide');
+  $$('.step.locked').forEach(s => s.classList.remove('locked'));
+  $('#empty').classList.add('hide'); $('#stage').classList.remove('hide');
+  ['#export','#play','#reseed'].forEach(s => $(s).disabled = false);
+  resize(); sample();
+}
+
+// ============ Découpe en pages ============
+const seek = (v, t) => new Promise(ok => {
+  if (Math.abs(v.currentTime - t) < 1e-4 && v.readyState >= 2) return ok();
+  v.addEventListener('seeked', ok, {once:true}); v.currentTime = t;
+});
+async function sample(){
+  if (!S.src) return;
+  const id = ++S.job, step = O.speed/100 / O.fps;   // secondes de vidéo par page
+  let n = Math.max(1, Math.floor(S.dur / step + 1e-6));
+  const capped = n > MAXP; n = Math.min(n, MAXP);
+  const pages = [];
+  if (S.src.kind === 'frames'){
+    const F = S.src.frames; let k = 0;
+    for (let i=0; i<n; i++){ while (k+1 < F.length && F[k+1].t <= i*step + 1e-6) k++; pages.push(F[k].bmp); }
+  } else {
+    busy(true, 'Découpe des pages…');
+    const v = S.src.video;
+    for (let i=0; i<n; i++){
+      await seek(v, Math.min(i*step, S.dur - .01));
+      if (id !== S.job){ pages.forEach(b => b.close()); return; }   // un réglage plus récent a relancé la découpe
+      pages.push(await createImageBitmap(v, fit(v.videoWidth, v.videoHeight)));
+      $('#busyTxt').textContent = `Découpe des pages… ${i+1} / ${n}`;
+    }
+  }
+  if (S.own) S.pages.forEach(b => b.close());
+  S.pages = pages; S.own = S.src.kind === 'video';
+  busy(false);
+  if (capped) toast(`Vidéo longue : seules les ${MAXP} premières pages sont gardées (${(MAXP*step).toFixed(1).replace('.', ',')} s).`);
+  const t = $('#thumb'), tx = t.getContext('2d'), b = pages[0], k = Math.min(112/b.width, 112/b.height);
+  tx.clearRect(0, 0, 112, 112); tx.drawImage(b, (112 - b.width*k)/2, (112 - b.height*k)/2, b.width*k, b.height*k);
+  build();
+}
+
+// Ordre des pages et durée de chaque page (le rythme)
+function build(){
+  if (!S.pages.length) return;
+  const r = rng(S.seed*131 + 7), base = 1/O.fps;
+  let seq = S.pages.map((_, i) => i);
+  if (O.boom && seq.length > 2) seq = seq.concat(seq.slice(1, -1).reverse());
+  S.seq = seq;
+  // une page sur sept environ « traîne » nettement plus, comme un pouce qui accroche
+  S.holds = seq.map(() => base * Math.max(.3, 1 + O.irr/100 * (r()*2 - 1) * .6 + (r() < .14 ? O.irr/100 * 1.5 : 0)));
+  let s = 0; S.ends = S.holds.map(h => s += h); S.total = s;
+  $('#meta').textContent = `${seq.length} pages · ${S.total.toFixed(1).replace('.', ',')} s`;
+  cache.clear();
+}
+
+function resize(){
+  const a = {orig:S.aspect, '1:1':1, '4:5':.8, '9:16':9/16}[O.fmt];
+  let W = a >= 1 ? 1080*a : 1080, H = a >= 1 ? 1080 : 1080/a;
+  const k = Math.min(1, 1920 / Math.max(W, H)); W *= k; H *= k;
+  S.W = 2*Math.round(W/2); S.H = 2*Math.round(H/2);   // dimensions paires, exigées par le MP4
+  $('#view').width = S.W; $('#view').height = S.H;
+  $('#fmtHint').textContent = `${S.W} × ${S.H} px. ` + ({orig:'Garde les proportions de ta vidéo.', '1:1':'Carré, pour un post.', '4:5':'Le format portrait du fil Instagram.', '9:16':'Plein écran vertical : Reels, TikTok, stories.'}[O.fmt]);
+  cache.clear();
+}
+
+// ============ Fabrication d'une page ============
+let GRAIN = null;
+function grainTiles(){   // deux carreaux de bruit : un qui salit les clairs, un qui éclaircit les noirs
+  if (GRAIN) return GRAIN;
+  const r = rng(99), a = mk(256, 256), b = mk(256, 256), ia = a.getContext('2d').createImageData(256, 256), ib = b.getContext('2d').createImageData(256, 256);
+  for (let p=0; p<ia.data.length; p+=4){
+    const g = (r() + r() + r())/3, v = 255 - Math.min(1, Math.abs(g - .5)*2.6)**2*220;   // surtout clair, quelques points foncés
+    ia.data[p] = ia.data[p+1] = ia.data[p+2] = v; ia.data[p+3] = 255;
+    ib.data[p] = ib.data[p+1] = ib.data[p+2] = (255 - v)*.45; ib.data[p+3] = 255;
+  }
+  a.getContext('2d').putImageData(ia, 0, 0); b.getContext('2d').putImageData(ib, 0, 0);
+  return GRAIN = [a, b];
+}
+let PAPER = null;
+function paperTex(){   // marbrures douces du papier
+  if (PAPER) return PAPER;
+  const r = rng(7), c = mk(120, 120), x = c.getContext('2d'), im = x.createImageData(120, 120);
+  for (let p=0; p<im.data.length; p+=4){ const v = 228 + r()*27; im.data[p] = im.data[p+1] = im.data[p+2] = v; im.data[p+3] = 255; }
+  x.putImageData(im, 0, 0); return PAPER = c;
+}
+
+function ink(i, w, h){   // le dessin, traité selon le style choisi
+  const c = mk(w, h), x = c.getContext('2d', {willReadFrequently:true}), k = O.contrast/100;
+  x.filter = O.style === 'couleur' ? `contrast(${k}) saturate(${1 + (k - 1)*.4})` : `grayscale(1) contrast(${k})`;
+  x.drawImage(S.pages[i], 0, 0, w, h); x.filter = 'none';
+  if (O.style === 'bichromie' || O.style === 'photocopie'){
+    const im = x.getImageData(0, 0, w, h), d = im.data, [R, G, B] = hex2rgb(O.ink), r = rng(S.seed*17 + i*31);
+    for (let p=0; p<d.length; p+=4){
+      let t = d[p]/255;
+      if (O.style === 'photocopie') t = t + (r() - .5)*.45 > .5 ? 1 : 0;
+      d[p] = R + (255 - R)*t; d[p+1] = G + (255 - G)*t; d[p+2] = B + (255 - B)*t;
+    }
+    x.putImageData(im, 0, 0);
+  }
+  return c;
+}
+
+function dust(x, r){
+  const {W, H} = S, u = Math.min(W, H)/1080, n = Math.round(O.dust/100*36);
+  // moitié collée sur la vitre du scanner (même place à chaque page), moitié sur la feuille
+  for (const q of [rng(S.seed*31 + 3), r]) for (let d=0; d<n; d++){
+    const px = q()*W, py = q()*H, kind = q();
+    x.globalAlpha = .3 + q()*.55; x.fillStyle = x.strokeStyle = q() < .85 ? '#111' : '#fff';
+    if (kind < .78){ x.beginPath(); x.ellipse(px, py, (.7 + q()*2.4)*u, (.6 + q()*1.8)*u, q()*3, 0, TAU); x.fill(); }
+    else { const l = (25 + q()*110)*u, a = q()*TAU; x.lineWidth = (.6 + q()*.9)*u; x.beginPath(); x.moveTo(px, py);
+      x.quadraticCurveTo(px + Math.cos(a + 1)*l*.5, py + Math.sin(a + 1)*l*.5, px + Math.cos(a)*l, py + Math.sin(a)*l); x.stroke(); }
+  }
+  x.globalAlpha = 1;
+}
+
+function renderPage(i){
+  const {W, H} = S, c = mk(W, H), x = c.getContext('2d'), r = rng(S.seed*977 + i*7919 + 13), m = Math.min(W, H);
+  const j = O.jitter/100, e = O.edge/100*m, sgn = () => r()*2 - 1;
+  x.fillStyle = '#1e1e1c'; x.fillRect(0, 0, W, H);   // fond du scanner, visible seulement avec un bord de feuille
+  x.save();
+  x.translate(W/2 + sgn()*j*.035*m, H/2 + sgn()*j*.035*m); x.rotate(sgn()*O.rot/100*3*Math.PI/180);
+  // sans bord visible, la feuille déborde pour que la rotation ne montre jamais le fond
+  const pw = e ? W - 2*e : W*1.15, ph = e ? H - 2*e : H*1.15;
+  if (e){ x.shadowColor = 'rgba(0,0,0,.5)'; x.shadowBlur = m*.015; }
+  x.fillStyle = O.paper; x.fillRect(-pw/2, -ph/2, pw, ph); x.shadowColor = 'transparent';
+  x.globalCompositeOperation = 'multiply';
+  x.globalAlpha = .6; x.drawImage(paperTex(), -pw/2, -ph/2, pw, ph); x.globalAlpha = 1;
+  const b = S.pages[i], aw = (e ? pw : W)*(1 - 2*O.margin/100), ah = (e ? ph : H)*(1 - 2*O.margin/100), k = Math.min(aw/b.width, ah/b.height);
+  const iw = Math.max(1, Math.round(b.width*k)), ih = Math.max(1, Math.round(b.height*k));
+  if (O.ghost && S.pages.length > 1){   // la page d'après, vue à travers le papier
+    x.globalAlpha = O.ghost/100*.3; x.filter = 'grayscale(1) blur(1px)';
+    x.drawImage(S.pages[(i + 1) % S.pages.length], -iw/2 + sgn()*j*.02*m, -ih/2 + sgn()*j*.02*m, iw, ih);
+    x.filter = 'none'; x.globalAlpha = 1;
+  }
+  x.drawImage(ink(i, iw, ih), -iw/2 + sgn()*j*.012*m, -ih/2 + sgn()*j*.012*m);
+  x.restore();
+  x.globalCompositeOperation = 'source-over';
+  if (O.light){   // lumière du scanner : un côté plus sombre (toujours à peu près le même) + coins assombris
+    const L = O.light/100, a = (S.seed % 4)*Math.PI/2 + sgn()*.35, gx = Math.cos(a)*W/2, gy = Math.sin(a)*H/2;
+    const g = x.createLinearGradient(W/2 - gx, H/2 - gy, W/2 + gx, H/2 + gy);
+    g.addColorStop(0, `rgba(0,0,0,${.5*L})`); g.addColorStop(.4, 'rgba(0,0,0,0)'); g.addColorStop(1, `rgba(255,255,255,${.12*L})`);
+    x.fillStyle = g; x.fillRect(0, 0, W, H);
+    const v = x.createRadialGradient(W/2, H/2, m*.35, W/2, H/2, Math.hypot(W, H)/2);
+    v.addColorStop(0, 'rgba(0,0,0,0)'); v.addColorStop(1, `rgba(0,0,0,${.35*L})`);
+    x.fillStyle = v; x.fillRect(0, 0, W, H);
+  }
+  if (O.grain){
+    const [ga, gb] = grainTiles(), s = O.gsize*m/1080;
+    for (const [tile, op, al] of [[ga, 'multiply', O.grain/100*.85], [gb, 'screen', O.grain/100*.7]]){
+      const p = x.createPattern(tile, 'repeat'); p.setTransform(new DOMMatrix().translate(r()*256, r()*256).scale(s));
+      x.globalCompositeOperation = op; x.globalAlpha = al; x.fillStyle = p; x.fillRect(0, 0, W, H);
+    }
+    x.globalCompositeOperation = 'source-over'; x.globalAlpha = 1;
+  }
+  if (O.dust) dust(x, r);
+  return c;
+}
+function page(i){   // petit cache des dernières pages fabriquées
+  let c = cache.get(i);
+  if (c){ cache.delete(i); cache.set(i, c); return c; }
+  c = renderPage(i); cache.set(i, c);
+  if (cache.size > 8) cache.delete(cache.keys().next().value);
+  return c;
+}
+
+// ============ Lecture ============
+function locate(t){
+  t %= S.total; let lo = 0, hi = S.ends.length - 1;
+  while (lo < hi){ const mid = (lo + hi) >> 1; if (S.ends[mid] > t) hi = mid; else lo = mid + 1; }
+  return {k:lo, into: t - (S.ends[lo] - S.holds[lo])};
+}
+function draw(x, t){
+  const {k, into} = locate(t), i = S.seq[k];
+  x.drawImage(page(i), 0, 0);
+  const fd = O.flip/100*S.holds[k];
+  if (fd > 0 && into < fd){   // la page précédente tourne autour de la reliure (à gauche) et dévoile la nouvelle
+    const p = into/fd, ease = 1 - (1 - p)**3, w = S.W*(1 - ease);
+    const g = x.createLinearGradient(w, 0, w + S.W*.08, 0);
+    g.addColorStop(0, `rgba(0,0,0,${.4*(1 - ease)})`); g.addColorStop(1, 'rgba(0,0,0,0)');
+    x.fillStyle = g; x.fillRect(w, 0, S.W*.08, S.H);
+    if (w > 1){
+      x.drawImage(page(S.seq[(k - 1 + S.seq.length) % S.seq.length]), 0, 0, S.W, S.H, 0, 0, w, S.H);
+      x.fillStyle = `rgba(0,0,0,${.3*ease})`; x.fillRect(0, 0, w, S.H);
+    }
+  }
+  return k;
+}
+const vx = $('#view').getContext('2d');
+let shown = -1;
+function loop(now){
+  requestAnimationFrame(loop);
+  if (!S.total || S.recording) return;
+  if (S.playing) S.t += Math.min(.1, (now - S.last)/1000);
+  S.last = now;
+  const k = draw(vx, S.t);
+  if (k !== shown){ shown = k; $('#pageNo').textContent = `Page ${k + 1} / ${S.seq.length}`; }
+}
+requestAnimationFrame(loop);
+
+$('#play').onclick = () => {
+  S.playing = !S.playing;
+  $('#play').innerHTML = ic(S.playing ? 'pause' : 'play') + `<span>${S.playing ? 'Pause' : 'Lecture'}</span>`;
+};
+$('#reseed').onclick = () => { S.seed = 1 + Math.floor(Math.random()*1e6); build(); };
+
+// ============ Export MP4 ============
+$('#export').onclick = async () => {
+  const type = ['video/mp4;codecs=avc1.640028', 'video/mp4;codecs=avc1.4d0028', 'video/mp4', 'video/webm;codecs=vp9', 'video/webm'].find(t => window.MediaRecorder?.isTypeSupported(t));
+  if (!type) return toast('Ce navigateur ne sait pas enregistrer de vidéo. Ouvre l\'outil dans Chrome ou Arc.');
+  const mp4 = type.startsWith('video/mp4');
+  const c = mk(S.W, S.H), x = c.getContext('2d'), rec = new MediaRecorder(c.captureStream(30), {mimeType:type, videoBitsPerSecond:16e6}), parts = [];
+  rec.ondataavailable = e => e.data.size && parts.push(e.data);
+  const stopped = new Promise(ok => rec.onstop = ok);
+  S.recording = true; $('#export').disabled = true;
+  busy(true, 'Enregistrement… reste sur cet onglet');
+  // l'enregistrement se fait en temps réel : la vidéo dure exactement le temps du flipbook
+  draw(x, 0); rec.start();
+  const t0 = performance.now();
+  await new Promise(ok => { const step = () => {
+    const t = (performance.now() - t0)/1000;
+    if (t >= S.total) return ok();
+    draw(x, t); $('#busyTxt').textContent = `Enregistrement… ${Math.round(t/S.total*100)} % · reste sur cet onglet`;
+    requestAnimationFrame(step);
+  }; step(); });
+  rec.stop(); await stopped;
+  S.recording = false; $('#export').disabled = false; busy(false);
+  save(new Blob(parts, {type: mp4 ? 'video/mp4' : 'video/webm'}), `${S.name.replace(/[\\/:*?"<>|]+/g, '-')}_flipbook.${mp4 ? 'mp4' : 'webm'}`);
+  toast(mp4 ? 'MP4 téléchargé.' : 'Ce navigateur ne fait pas de MP4 : vidéo enregistrée en WebM.');
+};
+
+// ============ Fichier, glisser-déposer, aide ============
+$('#drop').onclick = $('#change').onclick = () => $('#file').click();
+$('#drop').onkeydown = e => (e.key === 'Enter' || e.key === ' ') && $('#file').click();
+$('#file').onchange = e => { loadFile(e.target.files[0]); e.target.value = ''; };
+$('#sample').onclick = sampleClip;
+for (const el of [$('#drop'), $('#viewer')]){
+  el.ondragover = e => { e.preventDefault(); $('#drop').classList.add('over'); };
+  el.ondragleave = () => $('#drop').classList.remove('over');
+  el.ondrop = e => { e.preventDefault(); $('#drop').classList.remove('over'); loadFile(e.dataTransfer.files[0]); };
+}
+$('#helpBtn').onclick = () => $('#help').classList.remove('hide');
+$('#helpClose').onclick = () => $('#help').classList.add('hide');
+$('#help').onclick = e => e.target.id === 'help' && $('#help').classList.add('hide');
+addEventListener('keydown', e => e.key === 'Escape' && $('#help').classList.add('hide'));
+</script>
+</body>
+</html>
