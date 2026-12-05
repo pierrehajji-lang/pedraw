@@ -65,8 +65,8 @@ a{color:inherit;text-decoration:none}
 .tags span{background:var(--ink);color:var(--on);border-radius:2px;padding:3px 14px;font-weight:500;line-height:16px}
 .illu{aspect-ratio:16/10;background:var(--soft);display:grid;place-items:center;color:var(--ink);overflow:hidden}
 .illu{position:relative}
-.illu img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;transition:transform .6s var(--ease)}
-.tool:hover .illu img{transform:scale(1.07)}
+.illu img,.illu video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;transition:transform .6s var(--ease)}
+.tool:hover .illu img,.tool:hover .illu video{transform:scale(1.07)}
 /* Pastille floutée au survol, comme « Voir le projet » du portfolio */
 .see{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);padding:6px 16px;border-radius:4px;background:rgba(0,0,0,.2);color:#fff;backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);font-weight:500;line-height:16px;white-space:nowrap;opacity:0;transition:opacity .4s var(--ease)}
 .tool:hover .see{opacity:1}
@@ -180,42 +180,42 @@ const TOOLS = [
     href: 'separateur/',
     desc: 'Sépare un visuel couleur par couleur et prépare les films de sérigraphie : aplats vectorisés, quadri ou bitmap tramé.',
     tags: ['Sérigraphie', 'Textile', 'Print'],
-    illu: `<img src="assets/vignettes/separateur.gif" alt="Trois films de sérigraphie rouges qui s’écartent en éventail">`,
+    illu: `<video src="assets/vignettes/separateur.mp4" autoplay muted loop playsinline role="img" aria-label="Trois films de sérigraphie rouges qui s’écartent en éventail"></video>`,
   },
   {
     name: 'Le brodeur',
     href: 'brodeur/',
     desc: 'Transforme un logo en points de broderie : choix des fils, satin et remplissage automatiques, fichier machine .DST et fiche technique.',
     tags: ['Broderie', 'Textile', 'Fichier .DST'],
-    illu: `<img src="assets/vignettes/brodeur.gif" alt="Machine à broder qui brode un logo point par point sur une casquette rouge">`,
+    illu: `<video src="assets/vignettes/brodeur.mp4" autoplay muted loop playsinline role="img" aria-label="Machine à broder qui brode un logo point par point sur une casquette rouge"></video>`,
   },
   {
     name: 'Le textureur',
     href: 'textureur/',
     desc: 'Pose du grain, du papier, de la toile ou un effet sérigraphie usée sur tes visuels, puis exporte en PNG, JPEG ou PDF à la taille d\'origine.',
     tags: ['Textures', 'Effet usé', 'Print'],
-    illu: `<img src="assets/vignettes/textureur.gif" alt="Mains qui froissent une feuille de papier">`,
+    illu: `<video src="assets/vignettes/textureur.mp4" autoplay muted loop playsinline role="img" aria-label="Mains qui froissent une feuille de papier"></video>`,
   },
   {
     name: 'Le gribouilleur',
     href: 'gribouilleur/',
     desc: 'Dessine à main levée : chaque trait tremble en boucle comme un dessin animé fait main. Pinceaux, tampons textile, calques, et export GIF, PNG ou vidéo.',
     tags: ['Animation', 'GIF', 'Réseaux sociaux'],
-    illu: `<img src="assets/vignettes/gribouille.gif" alt="Un stylo dessine Pedro, puis le dessin tremble">`,
+    illu: `<video src="assets/vignettes/gribouille.mp4" autoplay muted loop playsinline role="img" aria-label="Un stylo dessine Pedro, puis le dessin tremble"></video>`,
   },
   {
     name: 'L\'essayeur',
     href: 'mockup/',
     desc: 'Pose ton design sur un t-shirt en 3D qu\'on fait tourner : cœur, anti-cœur, manches, dos ou étiquette du col. Taille, rotation, couleur du t-shirt et export PNG.',
     tags: ['Mockup', '3D', 'Textile'],
-    illu: `<img src="assets/vignettes/mockup.gif" alt="Un papier bleu avec un portrait vient se coller sur un t-shirt jaune">`,
+    illu: `<video src="assets/vignettes/mockup.mp4" autoplay muted loop playsinline role="img" aria-label="Un papier bleu avec un portrait vient se coller sur un t-shirt jaune"></video>`,
   },
   {
     name: 'Le feuilleteur',
     href: 'feuilleteur/',
     desc: 'Transforme une vidéo ou un GIF en flipbook scanné : pages décalées, rythme des flips, grain argentique, poussière, papier et encre. Export MP4 en 1:1, 4:5 ou 9:16.',
     tags: ['Vidéo', 'Flipbook', 'MP4'],
-    illu: `<img src="assets/vignettes/feuilleteur.gif" alt="Pouce qui feuillette un carnet où une balle rouge rebondit">`,
+    illu: `<video src="assets/vignettes/feuilleteur.mp4" autoplay muted loop playsinline role="img" aria-label="Pouce qui feuillette un carnet où une balle rouge rebondit"></video>`,
   },
 ];
 
