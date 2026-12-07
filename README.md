@@ -15,3 +15,4 @@ Des [outils de graphisme gratuits](https://pierrehajji-lang.github.io/pedraw/), 
 - [Le textureur](https://pierrehajji-lang.github.io/pedraw/textureur/) : Ajoute grain, papier, toile ou effet sérigraphie usée à tes visuels, puis exporte en PNG, JPEG ou PDF. Outil gratuit, dans le navigateur.
 - [Le gribouilleur](https://pierrehajji-lang.github.io/pedraw/gribouilleur/) : Dessine à main levée : tes traits tremblent en boucle comme un dessin animé. Pinceaux, calques, export GIF, PNG ou vidéo. Gratuit, en ligne.
 - [L'essayeur](https://pierrehajji-lang.github.io/pedraw/mockup/) : Pose ton design sur un t-shirt en 3D qu’on fait tourner : cœur, manches, dos ou col. Choisis la couleur et exporte en PNG. Gratuit, en ligne.
+- [Le fondeur](https://pierrehajji-lang.github.io/pedraw/fondeur/) : Dessine ta propre police ou décline une typo existante (bold, condensée, italique, tremblée), puis exporte un vrai fichier OTF. Gratuit, dans le navigateur.

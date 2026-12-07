@@ -1,0 +1,986 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="../assets/favicon-pdw.png">
+<title>Créer sa propre typographie en ligne, gratuit | Pedraw</title>
+<meta name="description" content="Dessine ta propre police ou décline une typo existante (bold, condensée, italique, tremblée), puis exporte un vrai fichier OTF. Gratuit, dans le navigateur.">
+<link rel="canonical" href="https://pierrehajji-lang.github.io/pedraw/fondeur/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Pedraw">
+<meta property="og:locale" content="fr_FR">
+<meta property="og:title" content="Créer sa propre typographie en ligne, gratuit | Pedraw">
+<meta property="og:description" content="Dessine ta propre police ou décline une typo existante (bold, condensée, italique, tremblée), puis exporte un vrai fichier OTF. Gratuit, dans le navigateur.">
+<meta property="og:url" content="https://pierrehajji-lang.github.io/pedraw/fondeur/">
+<meta name="twitter:card" content="summary_large_image">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/opentype.js/1.3.4/opentype.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/clipper-lib@6.4.2/clipper.js"></script>
+<link rel="stylesheet" href="../assets/outils.css?v=5">
+<script src="../assets/outils.js"></script>
+<style>
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 2px}
+.chips button{border:1px solid var(--line);background:var(--panel);padding:4px 12px;font:inherit;font-size:13px;cursor:pointer;color:var(--ink)}
+.chips button:hover{border-color:var(--ink)}
+.name{width:100%;padding:9px 12px;border:1px solid var(--line);border-radius:2px;background:var(--bg);font:inherit;font-weight:700;color:var(--ink)}
+.duo{display:flex;gap:8px;margin-top:10px}
+.duo .btn{flex:1;font-size:13.5px}
+.tip{font-style:normal}
+.work section{min-width:0}
+.status{margin-left:auto;font-size:13px;color:var(--muted)}
+.spec{font-family:var(--typo,"Roboto Condensed"),"Roboto Condensed",sans-serif;color:var(--ink);outline:none;word-break:break-word;font-weight:400;letter-spacing:0;text-transform:none}
+.spec.big{font-size:var(--sz,96px);line-height:1.05;min-height:2.3em;padding:22px 24px;border:1px solid var(--line);background:var(--panel)}
+.spec.big:focus{border-color:var(--ink)}
+.spec.abc{font-size:38px;line-height:1.2;margin:18px 0 0;padding:0 2px}
+.water{margin-top:18px;border-top:1px solid var(--line)}
+.water div{display:flex;align-items:baseline;gap:14px;border-bottom:1px solid var(--line);padding:6px 2px;white-space:nowrap;overflow:hidden}
+.water small{width:44px;flex:none;color:var(--muted);font-size:12px}
+.fam-h{display:flex;align-items:center;gap:12px;margin:26px 0 8px}
+.fam-h h3{font-family:var(--display);font-size:30px;font-weight:600;margin:0}
+.fam div{display:flex;align-items:baseline;gap:14px;border-bottom:1px solid var(--line);padding:6px 2px;white-space:nowrap;overflow:hidden;font-size:44px}
+.fam small{width:70px;flex:none;color:var(--muted);font:13px var(--body)}
+.ed{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:16px;align-items:start}
+.ed-h{display:flex;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:8px}
+.ed-h b{font-size:26px;line-height:1;min-width:34px}
+.ed-h small{color:var(--muted);font-size:12px}
+.ed-h .seg{margin-left:auto}
+.ed-h .seg button{flex-direction:row;padding:6px 12px}
+.edbox{position:relative;border:1px solid var(--line);border-radius:2px;background-color:var(--soft);background-image:radial-gradient(var(--line) 1px,transparent 1.2px);background-size:14px 14px}
+#edc{display:block;width:100%;height:max(420px,calc(100vh - 330px));touch-action:none;cursor:default}
+.edbox.pen #edc{cursor:crosshair}.edbox.erase #edc{cursor:not-allowed}.edbox.hand #edc{cursor:grab}
+.edz{position:absolute;top:8px;right:8px;display:flex;align-items:center;gap:2px;background:var(--veil);border:1px solid var(--line);border-radius:60px;padding:2px}
+.edz button{border:0;background:none;color:var(--ink);font:inherit;font-size:13px;min-width:28px;height:26px;padding:0 8px;border-radius:60px;cursor:pointer}
+.edz button:hover{background:var(--soft)}
+.edz output{font-size:12px;min-width:44px;text-align:center;font-weight:700}
+.ctx{border:1px solid var(--line);border-top:0;background:var(--panel)}
+#ctxc{display:block;width:100%;height:96px;cursor:pointer}
+#ctxIn{display:block;width:100%;border:0;border-top:1px solid var(--line);background:none;padding:7px 10px;font:inherit;font-size:13px;color:var(--ink);outline:none}
+.ed > div:first-child{position:sticky;top:10px}
+.grp{margin:22px 0 -4px;font-size:11.5px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+#texts{margin:0}
+#texts button{padding:3px 10px;font-size:12.5px}
+kbd{display:inline-block;min-width:20px;padding:1px 6px;border:1px solid var(--line);border-bottom-width:2px;border-radius:3px;font:600 12px var(--body);text-align:center;background:var(--soft)}
+.keys div{font-size:13.5px}
+.ed-f{display:flex;align-items:center;flex-wrap:wrap;gap:8px;margin-top:8px;font-size:13.5px}
+.ed-f .unit{flex:0 0 120px}
+.ed-f .unit input{padding:6px 0}
+.gl{display:grid;grid-template-columns:repeat(auto-fill,minmax(56px,1fr));gap:5px;max-height:calc(100vh - 110px);overflow:auto;padding:2px}
+.gt{position:relative;border:1px solid var(--line);border-radius:2px;background:var(--panel);padding:0;cursor:pointer;color:var(--muted);font:10px var(--body)}
+.gt:hover{border-color:var(--ink)}
+.gt canvas{display:block;width:100%;aspect-ratio:1}
+.gt span{display:block;padding:0 0 3px}
+.gt[aria-pressed=true]{outline:1.5px solid var(--ink);border-color:var(--ink)}
+.gt.mod::after{content:"";position:absolute;top:4px;right:4px;width:6px;height:6px;border-radius:50%;background:var(--ink)}
+.gl .none{grid-column:1/-1;border:1.5px dashed var(--mid);padding:22px;text-align:center;color:var(--muted);font-size:14px}
+@media (max-width:1100px){.ed{grid-template-columns:1fr}.gl{max-height:none}}
+</style>
+<script type="application/ld+json">{"@context": "https://schema.org", "@graph": [{"@type": "WebApplication", "name": "Le fondeur", "description": "Dessine ta propre police ou décline une typo existante (bold, condensée, italique, tremblée), puis exporte un vrai fichier OTF. Gratuit, dans le navigateur.", "url": "https://pierrehajji-lang.github.io/pedraw/fondeur/", "applicationCategory": "DesignApplication", "operatingSystem": "Navigateur web", "inLanguage": "fr", "isAccessibleForFree": true, "offers": {"@type": "Offer", "price": "0", "priceCurrency": "EUR"}, "creator": {"@id": "https://pierrehajji-lang.github.io/pedraw/portfolio/#pedraw", "@type": "Person", "name": "Pedraw", "url": "https://pierrehajji-lang.github.io/pedraw/portfolio/"}}, {"@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Boîte à outils Pedraw", "item": "https://pierrehajji-lang.github.io/pedraw/"}, {"@type": "ListItem", "position": 2, "name": "Le fondeur", "item": "https://pierrehajji-lang.github.io/pedraw/fondeur/"}]}]}</script>
+<script data-goatcounter="https://pedraw.goatcounter.com/count" async src="//gc.zgo.at/count.js"></script>
+<script>/* GoatCounter : compte les exports et les liens vers d'autres sites (Instagram…) */addEventListener("click",e=>{const b=e.target.closest("button,a");if(!b||!window.goatcounter||!goatcounter.count)return;const t=(b.getAttribute("aria-label")||b.title||b.textContent).trim().replace(/\s+/g," ").slice(0,40),ext=b.href&&b.host!==location.host;if(!ext&&!/export|télécharg|fichier|png|jpe?g|pdf|gif|mp4|vid[ée]o|zip|dst|svg|otf|enregistr/i.test(t))return;goatcounter.count({path:ext?"lien vers "+b.host:(location.pathname.split("/").filter(Boolean).pop()||"accueil")+" · "+t,title:t,event:true})},true)</script>
+</head>
+<body>
+
+<header class="top">
+  <a href="../index.html" class="home" title="Retour à la boîte à outils"><svg class="ic" viewBox="0 0 24 24"><path d="M15 18l-6-6 6-6"/></svg><span class="logo" data-logo="contour"></span></a>
+  <div class="sep"></div>
+  <div>
+    <h1>Le <em>fondeur</em></h1>
+    <p>Dessine ta propre typo ou décline une police existante, puis exporte un vrai fichier OTF</p>
+  </div>
+  <button class="btn" id="helpBtn"><svg class="ic" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.5"/></svg><span>Comment ça marche ?</span></button>
+</header>
+
+<div class="app">
+<aside class="panel">
+
+  <section class="step">
+    <div class="step-h"><span class="num">1</span><h2>Départ</h2></div>
+    <div class="seg" id="modeSeg">
+      <button type="button" data-mode="draw">Dessiner ma typo<small>à partir d'un squelette</small></button>
+      <button type="button" data-mode="import">Partir d'une police<small>OTF, TTF ou WOFF</small></button>
+    </div>
+    <div id="drawStart">
+      <div class="lbl">Un style pour démarrer</div>
+      <div class="chips" id="presets"></div>
+      <p class="hint">Chaque style ne fait que régler les curseurs : tu peux tout changer ensuite.</p>
+    </div>
+    <div id="importStart" class="hide">
+      <div class="lbl">Ta police de départ</div>
+      <label class="drop" id="drop">
+        <svg class="ic" viewBox="0 0 24 24"><path d="M12 16V4M7 9l5-5 5 5M4 16v4h16v-4"/></svg>
+        <strong>Dépose un fichier de police</strong>
+        <span id="dropInfo">.otf, .ttf ou .woff (pas .woff2)</span>
+        <input type="file" id="fontIn" accept=".otf,.ttf,.woff" hidden>
+      </label>
+      <div class="callout"><svg class="ic" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 8v5M12 16v.5"/></svg><span>Utilise une police dont la licence permet la modification, comme celles de Google Fonts (licence OFL). Le crénage d'origine n'est pas conservé.</span></div>
+    </div>
+  </section>
+
+  <section class="step">
+    <div class="step-h"><span class="num">2</span><h2>Forme</h2></div>
+    <div class="lbl">Plume <span class="tip" tabindex="0" data-tip="L'outil qui trace les lettres. Ronde : bouts arrondis. Carrée : bouts coupés net, et avec du contraste on obtient une plume de calligraphe.">?</span></div>
+    <div class="seg" id="nibSeg">
+      <button type="button" data-sq="0">Ronde</button>
+      <button type="button" data-sq="1">Carrée</button>
+    </div>
+    <div id="sliders"></div>
+    <div class="row" data-m="draw"><span>Chasse fixe <span class="tip" tabindex="0" data-tip="Toutes les lettres prennent la même largeur, comme sur une machine à écrire ou dans un éditeur de code.">?</span></span><input type="checkbox" class="switch" id="mono"></div>
+  </section>
+
+  <section class="step">
+    <div class="step-h"><span class="num">3</span><h2>Exporter</h2></div>
+    <div class="lbl">Nom de la police</div>
+    <input class="name" id="fname" maxlength="40" spellcheck="false">
+    <div class="run-wrap">
+      <button class="btn primary big" id="dlOtf">Télécharger la police .otf</button>
+    </div>
+    <button class="btn big" id="dlFam" style="margin-top:8px">Télécharger la famille .zip</button>
+    <div class="row"><span>Ajouter les italiques <span class="tip" tabindex="0" data-tip="La famille contient alors aussi une version penchée de chaque graisse.">?</span></span><input type="checkbox" class="switch" id="famIt"></div>
+    <p class="hint">La famille : Light, Regular, Bold et Black, à installer d'un coup (double-clic sur chaque fichier).</p>
+    <div class="duo">
+      <button class="btn" id="saveProj">Enregistrer le projet</button>
+      <button class="btn" id="openProj">Ouvrir un projet</button>
+      <input type="file" id="projIn" accept=".json" hidden>
+    </div>
+  </section>
+</aside>
+
+<main class="work">
+  <div class="toolbar">
+    <div class="tabs" role="tablist">
+      <button role="tab" data-tab="text" aria-selected="true">Écrire</button>
+      <button role="tab" data-tab="glyphs" aria-selected="false">Glyphes</button>
+    </div>
+    <div class="zoom" id="sizeBox" title="Taille du texte"><output id="sizeOut">96 px</output><input type="range" id="size" min="24" max="220" value="96"></div>
+    <div class="chips" id="texts"></div>
+    <span class="status" id="status"></span>
+  </div>
+
+  <section id="tabText">
+    <div class="spec big" id="spec" contenteditable="true" spellcheck="false">Pedraw, vexé, jongle avec un kiwi flambé qui sent le zinc et l'hydromel</div>
+    <div class="spec abc">ABCDEFGHIJKLMNOPQRSTUVWXYZ<br>abcdefghijklmnopqrstuvwxyz<br>0123456789 éèêàçù ?!&laquo;&raquo;</div>
+    <div class="water" id="water"></div>
+    <div class="fam-h"><h3>La famille</h3><button class="btn" id="famBtn">Voir les 4 graisses</button></div>
+    <div class="fam" id="fam"></div>
+  </section>
+
+  <section id="tabGlyphs" class="hide">
+    <div class="ed">
+      <div>
+        <div class="ed-h">
+          <b id="gName">a</b><small id="gCode"></small>
+          <div class="seg" id="toolSeg">
+            <button type="button" data-tool="move" title="Déplacer les points et les poignées">Déplacer</button>
+            <button type="button" data-tool="pen" title="Ajouter un trait : clic = angle, clic-glisser = courbe">Tracer</button>
+            <button type="button" data-tool="erase" title="Cliquer un trait pour l'effacer">Gommer</button>
+          </div>
+        </div>
+        <div class="edbox" id="edbox"><canvas id="edc"></canvas>
+          <div class="edz"><button type="button" id="zOut" aria-label="Dézoomer">−</button><output id="zl">100 %</output><button type="button" id="zIn" aria-label="Zoomer">+</button><button type="button" id="zFit">Ajuster</button></div>
+        </div>
+        <div class="ctx"><canvas id="ctxc" title="Clique une lettre pour l'ouvrir"></canvas><input id="ctxIn" value="nn/nn oo/oo HH/HH" spellcheck="false" aria-label="Texte de contrôle" title="Texte de contrôle : le / est remplacé par la lettre ouverte"></div>
+        <div class="ed-f" id="edFoot">
+          <span>Largeur</span><label class="unit"><input type="number" id="gw" step="10"><span>u</span></label>
+          <button class="btn" id="undo" title="Annuler (Cmd+Z)">Annuler</button>
+          <button class="btn" id="redo" title="Rétablir (Cmd+Maj+Z)">Rétablir</button>
+          <button class="btn" id="resetG">Réinitialiser la lettre</button>
+        </div>
+        <p class="hint" id="edHint"></p>
+      </div>
+      <div class="gl" id="grid"></div>
+    </div>
+  </section>
+</main>
+</div>
+
+<footer class="pdw-footer">
+  <nav class="autres" aria-label="Autres outils">Autres outils gratuits : <a href="../separateur/">Séparateur de couleurs pour sérigraphie</a> · <a href="../brodeur/">Convertir un logo en broderie DST</a> · <a href="../gribouilleur/">Dessin animé tremblé et GIF</a> · <a href="../mockup/">Mockup t-shirt 3D</a> · <a href="../feuilleteur/">Effet flipbook sur une vidéo</a> · <a href="../textureur/">Grain et textures</a></nav>
+  <div class="social">
+    <a href="https://www.instagram.com/pedraw_graph/" target="_blank" rel="noopener">INSTA <svg width="10" height="10" viewBox="0 0 10 10" aria-hidden="true"><path d="M2 8L8 2M3 2h5v5" stroke="currentColor" stroke-width="1.2" fill="none"/></svg></a>
+    <a href="https://www.linkedin.com/in/pierre-hajji-38a834296/" target="_blank" rel="noopener">LNKDN <svg width="10" height="10" viewBox="0 0 10 10" aria-hidden="true"><path d="M2 8L8 2M3 2h5v5" stroke="currentColor" stroke-width="1.2" fill="none"/></svg></a>
+    <a href="https://www.behance.net/pedrawstudio" target="_blank" rel="noopener">Bē <svg width="10" height="10" viewBox="0 0 10 10" aria-hidden="true"><path d="M2 8L8 2M3 2h5v5" stroke="currentColor" stroke-width="1.2" fill="none"/></svg></a>
+  </div>
+  <p class="mega"><a href="../portfolio/" aria-label="Pedraw, voir le portfolio">Ped<img class="r" src="../portfolio/assets/img/r-rond.png" alt="r">aw</a></p>
+</footer>
+
+<div class="modal hide" id="help" role="dialog" aria-modal="true" aria-labelledby="helpTitle">
+  <div class="modal-box">
+    <button class="btn icon close" id="helpClose" aria-label="Fermer"><svg class="ic" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+    <h2 id="helpTitle">Le petit lexique du fondeur</h2>
+    <p>Un fondeur, c'est celui qui fabrique les caractères. Les mots de l'outil, en une phrase chacun.</p>
+    <div class="gloss">
+      <div><b>Squelette</b>Chaque lettre est un trait central (la ligne fine avec des points). La plume passe dessus et donne l'épaisseur : change la plume, toutes les lettres changent.</div>
+      <div><b>Points et poignées</b>Les carrés sont les points du trait, les ronds sont les <em>poignées</em> qui règlent la courbe. Glisse-les avec « Déplacer ».</div>
+      <div><b>Graisse</b>L'épaisseur du trait : Light (fin), Regular, Bold (gras), Black (très gras).</div>
+      <div><b>Contraste</b>L'écart entre les <em>pleins</em> (parties épaisses) et les <em>déliés</em> (parties fines), comme avec un stylo plume.</div>
+      <div><b>Hauteur d'x</b>La hauteur des minuscules sans dépassement (x, a, n…). Plus elle est grande, plus le texte paraît gros.</div>
+      <div><b>Ascendantes et descendantes</b>Les parties qui dépassent : en haut pour b, d, h, l ; en bas pour g, p, q, y.</div>
+      <div><b>Empattements</b>Les petits pieds au bout des traits (en anglais <em>serifs</em>). Sans eux, on parle de police « sans serif » ou « bâton ».</div>
+      <div><b>Approche</b>L'espace laissé de chaque côté d'une lettre. Trop serré, les lettres se touchent ; trop large, le mot se défait.</div>
+      <div><b>Chasse fixe</b>Toutes les lettres ont la même largeur, comme sur une machine à écrire.</div>
+      <div><b>Glyphe</b>Le dessin d'un caractère dans la police : « é » et « e » sont deux glyphes.</div>
+      <div><b>Famille</b>Les variantes d'une même police (Light, Bold, Italique…) qui s'installent ensemble.</div>
+      <div><b>Courbe</b>Avec « Tracer » : un clic pose un angle, un clic-glisser tire une courbe, un clic sur le premier point ferme la forme.</div>
+      <div><b>OTF</b>Le format de police à installer sur ton ordi : double-clic sur le fichier, puis « Installer ». Elle apparaît ensuite dans Illustrator, Word, Canva…</div>
+    </div>
+    <h2 style="font-size:26px;margin:26px 0 10px">Raccourcis</h2>
+    <div class="gloss keys">
+      <div><kbd>une lettre</kbd> l'ouvrir dans l'éditeur</div>
+      <div><kbd>←</kbd> <kbd>→</kbd> lettre précédente ou suivante</div>
+      <div><kbd>flèches</kbd> déplacer le point choisi (<kbd>Maj</kbd> ×5, <kbd>Alt</kbd> au plus fin)</div>
+      <div><kbd>Suppr</kbd> effacer le point choisi</div>
+      <div><kbd>Cmd</kbd> <kbd>Z</kbd> annuler · <kbd>Cmd</kbd> <kbd>Maj</kbd> <kbd>Z</kbd> rétablir (lettres et curseurs)</div>
+      <div><kbd>Espace</kbd> + glisser, ou glisser dans le vide : se déplacer</div>
+      <div>Pincer le trackpad ou <kbd>Alt</kbd> + molette : zoomer</div>
+      <div><kbd>Alt</kbd> en glissant : sans aimantation à la grille</div>
+      <div><kbd>Échap</kbd> ou <kbd>Entrée</kbd> : finir le trait en cours</div>
+      <div>Double-clic sur un curseur : sa valeur de départ</div>
+    </div>
+  </div>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+const $ = s => document.querySelector(s);
+
+// ---- Les squelettes : M = départ, L = droite, C = courbe, O = ovale (cx cy rx ry), D = point ----
+// Repère : ligne de base 0, hauteur d'x 500, capitales 700, ascendantes 750, descendantes -220.
+const SRC = {
+A:[560,'M0 0 L280 700 L560 0 M95 230 L465 230'],
+B:[460,'M0 0 L0 700 L290 700 C390 700 440 650 440 535 C440 420 390 370 290 370 L0 370 M290 370 C410 370 460 310 460 190 C460 60 400 0 290 0 L0 0'],
+C:[540,'M540 560 C490 650 400 700 290 700 C130 700 0 545 0 350 C0 155 130 0 290 0 C400 0 490 50 540 140'],
+D:[500,'M0 0 L0 700 L220 700 C390 700 500 560 500 350 C500 140 390 0 220 0 L0 0'],
+E:[420,'M420 700 L0 700 L0 0 L420 0 M0 370 L360 370'],
+F:[410,'M410 700 L0 700 L0 0 M0 370 L350 370'],
+G:[560,'M540 560 C490 650 400 700 290 700 C130 700 0 545 0 350 C0 155 130 0 290 0 C440 0 560 110 560 300 L560 320 L320 320'],
+H:[480,'M0 0 L0 700 M480 0 L480 700 M0 370 L480 370'],
+I:[0,'M0 0 L0 700'],
+J:[380,'M380 700 L380 200 C380 70 300 0 190 0 C80 0 0 70 0 190'],
+K:[470,'M0 0 L0 700 M470 700 L0 250 M150 390 L470 0'],
+L:[400,'M0 700 L0 0 L400 0'],
+M:[600,'M0 0 L0 700 L300 160 L600 700 L600 0'],
+N:[480,'M0 0 L0 700 L480 0 L480 700'],
+O:[600,'O300 350 300 350'],
+P:[440,'M0 0 L0 700 L270 700 C380 700 440 630 440 520 C440 410 380 340 270 340 L0 340'],
+Q:[600,'O300 350 300 350 M380 160 L590 -40'],
+R:[460,'M0 0 L0 700 L270 700 C380 700 440 630 440 520 C440 410 380 340 270 340 L0 340 M250 340 L460 0'],
+S:[470,'M445 580 C410 660 330 700 235 700 C110 700 25 640 25 520 C25 400 130 370 235 345 C350 318 460 290 460 175 C460 55 360 0 235 0 C130 0 40 40 0 130'],
+T:[500,'M0 700 L500 700 M250 700 L250 0'],
+U:[480,'M0 700 L0 230 C0 80 100 0 240 0 C380 0 480 80 480 230 L480 700'],
+V:[540,'M0 700 L270 0 L540 700'],
+W:[780,'M0 700 L180 0 L390 600 L600 0 L780 700'],
+X:[500,'M0 700 L500 0 M500 700 L0 0'],
+Y:[520,'M0 700 L260 360 L520 700 M260 360 L260 0'],
+Z:[460,'M20 700 L460 700 L0 0 L460 0'],
+a:[380,'O190 250 190 250 M380 500 L380 0'],
+b:[400,'M0 750 L0 0 O200 250 200 250'],
+c:[380,'M380 410 C345 470 280 500 210 500 C90 500 0 390 0 250 C0 110 90 0 210 0 C280 0 345 30 380 90'],
+d:[400,'O200 250 200 250 M400 750 L400 0'],
+e:[400,'M0 260 L400 260 C400 400 315 500 200 500 C85 500 0 390 0 250 C0 110 85 0 200 0 C290 0 360 40 390 110'],
+f:[260,'M260 720 C240 740 210 750 180 750 C110 750 70 710 70 630 L70 0 M0 500 L240 500'],
+g:[400,'O200 250 200 250 M400 500 L400 -20 C400 -150 320 -220 200 -220 C120 -220 50 -190 20 -130'],
+h:[380,'M0 750 L0 0 M0 330 C30 440 100 500 190 500 C310 500 380 430 380 300 L380 0'],
+i:[0,'M0 0 L0 500 D0 680'],
+j:[120,'M120 500 L120 -100 C120 -180 80 -220 0 -220 D120 680'],
+k:[380,'M0 750 L0 0 M380 500 L0 180 M130 290 L380 0'],
+l:[0,'M0 750 L0 0'],
+m:[620,'M0 0 L0 500 M0 340 C20 440 80 500 160 500 C260 500 310 440 310 330 L310 0 M310 340 C330 440 390 500 470 500 C570 500 620 440 620 330 L620 0'],
+n:[380,'M0 0 L0 500 M0 330 C30 440 100 500 190 500 C310 500 380 430 380 300 L380 0'],
+o:[420,'O210 250 210 250'],
+p:[400,'M0 500 L0 -220 O200 250 200 250'],
+q:[400,'O200 250 200 250 M400 500 L400 -220'],
+r:[260,'M0 0 L0 500 M0 320 C30 430 110 500 200 500 C230 500 250 495 260 490'],
+s:[340,'M320 420 C295 475 240 500 170 500 C85 500 25 460 25 385 C25 310 90 290 170 270 C260 248 340 225 340 140 C340 50 270 0 170 0 C90 0 25 30 0 95'],
+t:[250,'M80 650 L80 120 C80 40 120 0 190 0 C215 0 235 5 250 12 M0 500 L240 500'],
+u:[380,'M0 500 L0 200 C0 70 70 0 190 0 C280 0 350 60 380 170 M380 500 L380 0'],
+v:[420,'M0 500 L210 0 L420 500'],
+w:[640,'M0 500 L150 0 L320 430 L490 0 L640 500'],
+x:[400,'M0 500 L400 0 M400 500 L0 0'],
+y:[420,'M0 500 L210 20 M420 500 L170 -120 C140 -190 100 -220 30 -220'],
+z:[380,'M20 500 L380 500 L0 0 L380 0'],
+'ı':[0,'M0 0 L0 500'],
+0:[440,'O220 350 220 350'],
+1:[300,'M40 560 L220 700 L220 0'],
+2:[430,'M20 560 C50 650 120 700 215 700 C330 700 410 630 410 520 C410 410 340 340 200 220 L0 0 L430 0'],
+3:[430,'M20 610 C60 670 130 700 210 700 C330 700 400 640 400 540 C400 440 320 390 200 390 M200 390 C340 390 430 320 430 200 C430 70 340 0 210 0 C120 0 40 40 0 110'],
+4:[460,'M340 0 L340 700 L0 200 L460 200'],
+5:[430,'M400 700 L60 700 L30 390 C80 430 140 450 220 450 C350 450 430 360 430 230 C430 90 340 0 210 0 C120 0 40 40 0 110'],
+6:[440,'M380 650 C340 685 290 700 230 700 C90 700 0 560 0 330 C0 120 90 0 220 0 C350 0 440 90 440 220 C440 350 350 440 220 440 C110 440 30 370 0 280'],
+7:[430,'M0 700 L430 700 L140 0'],
+8:[430,'O215 535 180 165 O215 190 215 190'],
+9:[440,'M60 50 C100 15 150 0 210 0 C350 0 440 140 440 370 C440 580 350 700 220 700 C90 700 0 610 0 480 C0 350 90 260 220 260 C330 260 410 330 440 420'],
+'.':[0,'D0 0'],
+',':[40,'D40 20 M40 20 L0 -120'],
+'!':[0,'M0 700 L0 200 D0 0'],
+'?':[380,'M0 560 C30 650 100 700 190 700 C300 700 380 630 380 530 C380 430 300 390 200 340 L200 200 D200 0'],
+"'":[0,'M0 700 L0 520'],
+'’':[40,'D40 680 M40 680 L0 540'],
+'"':[120,'M0 700 L0 520 M120 700 L120 520'],
+'-':[240,'M0 260 L240 260'],
+'–':[400,'M0 260 L400 260'],
+'—':[800,'M0 260 L800 260'],
+'_':[500,'M0 -120 L500 -120'],
+':':[0,'D0 0 D0 420'],
+';':[40,'D40 420 D40 20 M40 20 L0 -120'],
+'(':[150,'M150 760 C50 640 0 500 0 270 C0 40 50 -100 150 -220'],
+')':[150,'M0 760 C100 640 150 500 150 270 C150 40 100 -100 0 -220'],
+'/':[320,'M320 750 L0 -120'],
+'+':[400,'M200 120 L200 520 M0 320 L400 320'],
+'=':[400,'M0 220 L400 220 M0 420 L400 420'],
+'*':[300,'M150 700 L150 460 M40 640 L260 520 M260 640 L40 520'],
+'#':[460,'M150 0 L210 700 M290 0 L350 700 M20 230 L440 230 M40 470 L460 470'],
+'«':[300,'M140 420 L0 250 L140 80 M300 420 L160 250 L300 80'],
+'»':[300,'M0 420 L140 250 L0 80 M160 420 L300 250 L160 80'],
+'&':[520,'M520 0 L130 470 C80 530 70 570 70 610 C70 670 120 710 190 710 C260 710 310 670 310 610 C310 540 250 500 170 450 C70 390 0 330 0 220 C0 90 100 0 230 0 C350 0 430 80 480 200 L500 260'],
+};
+// Accents posés sur la lettre de base, centrés sur sa largeur
+const ACC = {acute:'M-30 590 L60 700', grave:'M30 590 L-60 700', circ:'M-90 590 L0 690 L90 590', uml:'D-90 640 D90 640',
+  ced:'M0 0 L0 -50 C70 -50 90 -90 70 -130 C50 -170 -10 -180 -60 -160'};
+const COMP = {'é':'e acute','è':'e grave','ê':'e circ','ë':'e uml','à':'a grave','â':'a circ','ä':'a uml','î':'ı circ','ï':'ı uml',
+  'ô':'o circ','ö':'o uml','ù':'u grave','û':'u circ','ü':'u uml','ç':'c ced','É':'E acute','È':'E grave','Ê':'E circ',
+  'À':'A grave','Â':'A circ','Î':'I circ','Ô':'O circ','Ç':'C ced'};
+const DRAWCH = Object.keys(SRC).concat(Object.keys(COMP));
+
+const DEF = {weight:70,contrast:0,angle:0,square:false,wf:1,xh:500,cap:700,asc:50,desc:220,slant:0,serif:0,spacing:40,wobble:0,pixel:0,mono:false,bold:0};
+const PRESETS = {
+  'Grotesk':{}, 'Fine':{weight:18,spacing:55}, 'Black':{weight:165,wf:1.12,spacing:28}, 'Condensée':{weight:80,wf:.6,spacing:24,xh:540},
+  'Calligraphe':{weight:120,contrast:.88,angle:35,square:true,slant:9}, 'Slab':{weight:72,serif:55,square:true},
+  'Machine':{weight:58,serif:42,mono:true}, 'Pixel':{weight:60,pixel:50,square:true,spacing:50}, 'Tremblée':{weight:58,wobble:16},
+  'Bulle':{weight:215,wf:1.15,spacing:16,xh:560,asc:20,desc:180},
+};
+const SL = [ // clé, nom, min, max, pas, mode, aide
+  ['Trait'],
+  ['weight','Graisse',6,260,1,'draw',"Épaisseur du trait : petit = fine, grand = black."],
+  ['bold','Graisse ajoutée',0,160,1,'import',"Épaissit les lettres de la police de départ. 0 = la police d'origine."],
+  ['contrast','Contraste',0,.95,.01,'both',"Écart entre les parties épaisses et fines : 0 = trait égal partout, haut = effet plume."],
+  ['angle','Angle de plume',-90,90,1,'both',"Inclinaison de la plume : décide où tombent les parties fines."],
+  ['Proportions'],
+  ['wf','Largeur',.4,1.8,.01,'both',"Lettres plus étroites (condensée) ou plus larges (étendue)."],
+  ['xh',"Hauteur d'x",250,650,1,'draw',"Hauteur des minuscules sans dépassement, comme le x."],
+  ['cap','Capitales',450,850,1,'draw',"Hauteur des majuscules et des chiffres."],
+  ['asc','Ascendantes',0,200,1,'draw',"Combien b, d, h, k, l dépassent au-dessus des capitales."],
+  ['desc','Descendantes',80,360,1,'draw',"Longueur des queues sous la ligne : g, p, q, y."],
+  ['Style'],
+  ['slant','Inclinaison',-20,30,.5,'both',"Penche les lettres : vers 8 à 12° on obtient une italique."],
+  ['serif','Empattements',0,120,1,'draw',"Petits pieds au bout des traits, comme sur une machine à écrire."],
+  ['spacing','Approche',-40,160,1,'both',"Espace laissé de chaque côté des lettres."],
+  ['Effets'],
+  ['wobble','Tremblement',0,40,.5,'both',"Fait trembler le trait, comme un dessin à main levée."],
+  ['pixel','Pixel',0,90,1,'draw',"Accroche le trait à une grille : look jeu vidéo. Plus joli avec la plume carrée."],
+];
+const fmt = (k, v) => k === 'wf' || k === 'contrast' ? Math.round(v*100) + ' %' : k === 'slant' || k === 'angle' ? v + '°' : String(v);
+
+let S = {mode:'draw', P:{...DEF}, ov:{}, name:'Ma Typo', sel:'a', tool:'move', imp:null, impChars:[], cache:{}, undo:[], redo:[], tab:'text'};
+try { const s = JSON.parse(localStorage.getItem('pdw-fondeur')); if (s) Object.assign(S, {P:{...DEF, ...s.P}, ov:s.ov || {}, name:s.name || S.name, sel:DRAWCH.includes(s.sel) ? s.sel : 'a'}); } catch {}
+S.lastP = {...S.P};
+
+// ---- Lecture des squelettes ----
+function parse(str){
+  const t = str.match(/[MLCOD]|-?\d*\.?\d+/g), strokes = []; let cur = null, i = 0;
+  const n = () => +t[i++], pt = () => [n(), n()];
+  while (i < t.length){
+    const c = t[i++];
+    if (c === 'M'){ cur = {segs:[{t:'M', p:pt()}]}; strokes.push(cur); }
+    else if (c === 'L') cur.segs.push({t:'L', p:pt()});
+    else if (c === 'C') cur.segs.push({t:'C', c1:pt(), c2:pt(), p:pt()});
+    else if (c === 'D'){ strokes.push({segs:[{t:'M', p:pt()}]}); cur = null; }
+    else if (c === 'O'){
+      const cx = n(), cy = n(), rx = n(), ry = n(), kx = rx*.5523, ky = ry*.5523;
+      strokes.push({segs:[{t:'M',p:[cx,cy+ry]},
+        {t:'C',c1:[cx-kx,cy+ry],c2:[cx-rx,cy+ky],p:[cx-rx,cy]}, {t:'C',c1:[cx-rx,cy-ky],c2:[cx-kx,cy-ry],p:[cx,cy-ry]},
+        {t:'C',c1:[cx+kx,cy-ry],c2:[cx+rx,cy-ky],p:[cx+rx,cy]}, {t:'C',c1:[cx+rx,cy+ky],c2:[cx+kx,cy+ry],p:[cx,cy+ry]}]});
+      cur = null;
+    }
+  }
+  return strokes;
+}
+const clone = o => JSON.parse(JSON.stringify(o));
+function src(ch){
+  if (S.ov[ch]) return S.ov[ch];
+  if (SRC[ch]) return {w:SRC[ch][0], strokes:parse(SRC[ch][1])};
+  if (!COMP[ch]) return null;
+  const [b, acc] = COMP[ch].split(' '), base = src(b), dy = acc === 'ced' ? 0 : /[A-Z]/.test(b) ? 230 : 0;
+  const mv = p => p && [p[0] + base.w/2, p[1] + dy];
+  const marks = parse(ACC[acc]).map(s => ({segs:s.segs.map(g => ({...g, p:mv(g.p), c1:mv(g.c1), c2:mv(g.c2)}))}));
+  return {w:base.w, strokes:clone(base.strokes).concat(marks)};
+}
+
+// ---- Géométrie ----
+function geo(P){
+  const w = S.mode === 'draw' ? P.weight : P.bold, rx = w/2, ry = Math.max(rx*(1 - P.contrast), Math.min(rx, 1.5));
+  const a = P.angle*Math.PI/180, N = P.square ? 4 : S.mode === 'draw' ? 16 : 12, q = P.square ? Math.SQRT2 : 1, nib = [];
+  for (let i = 0; i < N; i++){
+    const t = P.square ? Math.PI/4 + i*Math.PI/2 : i*2*Math.PI/N, x = Math.cos(t)*rx*q, y = Math.sin(t)*ry*q;
+    nib.push([x*Math.cos(a) - y*Math.sin(a), x*Math.sin(a) + y*Math.cos(a)]);
+  }
+  const ex = Math.max(...nib.map(p => Math.abs(p[0]))), ey = Math.min(Math.max(...nib.map(p => Math.abs(p[1]))), P.xh*.3);
+  const cap = Math.max(P.cap, P.xh + 40), asc = cap + P.asc + 1;
+  // les bords du trait tombent pile sur les lignes (le squelette est rentré de la demi-épaisseur)
+  const K = [[-220,-P.desc+ey],[0,ey],[500,P.xh-ey],[700,cap-ey],[750,asc-ey],[1000,asc-ey+250]];
+  return {nib, ex, ey, K, tan:Math.tan(P.slant*Math.PI/180), cap, asc};
+}
+function pw(v, K, i = 0, o = 1){ // interpolation par morceaux (i→o), prolongée aux bouts
+  let a = K[0], b = K[1];
+  for (let j = 1; j < K.length; j++){ a = K[j-1]; b = K[j]; if (v <= b[i]) break; }
+  return a[o] + (v - a[i])*(b[o] - a[o])/(b[i] - a[i]);
+}
+const bez = (a, c1, c2, p, t) => { const u = 1-t; return [0,1].map(k => u*u*u*a[k] + 3*u*u*t*c1[k] + 3*u*t*t*c2[k] + t*t*t*p[k]); };
+const dist = (a, b) => Math.hypot(a[0]-b[0], a[1]-b[1]);
+function strokePts(st){
+  const out = [st.segs[0].p];
+  for (let i = 1; i < st.segs.length; i++){
+    const s = st.segs[i], a = st.segs[i-1].p;
+    if (s.t === 'L') out.push(s.p);
+    else { const n = Math.max(4, Math.min(28, Math.ceil((dist(a,s.c1) + dist(s.c1,s.c2) + dist(s.c2,s.p))/25)));
+      for (let k = 1; k <= n; k++) out.push(bez(a, s.c1, s.c2, s.p, k/n)); }
+  }
+  return out;
+}
+function hull(pts){ // enveloppe convexe, sens trigo
+  pts.sort((a, b) => a[0] - b[0] || a[1] - b[1]);
+  const cr = (o, a, b) => (a[0]-o[0])*(b[1]-o[1]) - (a[1]-o[1])*(b[0]-o[0]), lo = [], up = [];
+  for (const p of pts){ while (lo.length > 1 && cr(lo[lo.length-2], lo[lo.length-1], p) <= 0) lo.pop(); lo.push(p); }
+  for (let i = pts.length - 1; i >= 0; i--){ const p = pts[i]; while (up.length > 1 && cr(up[up.length-2], up[up.length-1], p) <= 0) up.pop(); up.push(p); }
+  up.pop(); lo.pop(); return lo.concat(up);
+}
+const nz = (x, y, s) => Math.sin(x*.019 + s*1.3)*.6 + Math.sin(y*.031 + s*2.1 + x*.007)*.4;
+function dense(pts, step){
+  const out = [pts[0]];
+  for (let i = 1; i < pts.length; i++){ const a = pts[i-1], b = pts[i], n = Math.max(1, Math.ceil(dist(a,b)/step));
+    for (let k = 1; k <= n; k++) out.push([a[0] + (b[0]-a[0])*k/n, a[1] + (b[1]-a[1])*k/n]); }
+  return out;
+}
+// Passe la plume le long de chaque ligne : une enveloppe convexe par segment, toutes dans le même sens
+function ink(lines, P, G, seed, rev){
+  const out = [];
+  for (let pts of lines){
+    if (P.pixel || P.wobble) pts = dense(pts, P.pixel ? P.pixel/2 : 18);
+    if (P.wobble) pts = pts.map(([x, y]) => [x + P.wobble*nz(x, y, seed), y + P.wobble*nz(y, x, seed + 7)]);
+    if (P.pixel){
+      const g = P.pixel, r = pts.map(([x, y]) => [Math.round(x/g)*g, Math.round(y/g)*g]); pts = [r[0]];
+      for (const p of r){ const l = pts[pts.length-1]; if (p[0] === l[0] && p[1] === l[1]) continue; if (p[0] !== l[0] && p[1] !== l[1]) pts.push([p[0], l[1]]); pts.push(p); }
+    }
+    if (pts.length === 1) pts = [pts[0], pts[0]];
+    for (let i = 1; i < pts.length; i++){
+      let h = hull(G.nib.map(n => [pts[i-1][0] + n[0], pts[i-1][1] + n[1]]).concat(G.nib.map(n => [pts[i][0] + n[0], pts[i][1] + n[1]])));
+      if (h.length < 3) continue;
+      if (rev) h.reverse();
+      out.push(h);
+    }
+  }
+  return out;
+}
+// Fusionne les formes qui se chevauchent : sans ça, l'ordi laisse des petits points clairs aux jointures
+function union(paths){
+  const C = ClipperLib, c = new C.Clipper(), sol = new C.Paths();
+  c.AddPaths(paths.map(p => p.map(([x, y]) => ({X:Math.round(x*4), Y:Math.round(y*4)}))), C.PolyType.ptSubject, true);
+  c.Execute(C.ClipType.ctUnion, sol, C.PolyFillType.pftNonZero, C.PolyFillType.pftNonZero);
+  const cmds = [];
+  for (const p of C.Clipper.CleanPolygons(sol, 1.5)) if (p.length > 2)
+    cmds.push({type:'M', x:p[0].X/4, y:p[0].Y/4}, ...p.slice(1).map(q => ({type:'L', x:q.X/4, y:q.Y/4})), {type:'Z'});
+  return cmds;
+}
+
+function buildDraw(ch, P, G){
+  const g = src(ch); if (!g) return null;
+  const side = G.ex + P.spacing + P.serif*.7;
+  let xs = P.wf, adv = g.w*xs + 2*side, off = side;
+  if (P.mono){ const slot = 520*P.wf; xs = g.w*P.wf > slot ? slot/g.w : P.wf; adv = slot + 2*side; off = side + (slot - g.w*xs)/2; }
+  const T = ([x, y]) => { const Y = pw(y, G.K); return [off + x*xs + Y*G.tan, Y]; };
+  const lines = [], lv = [-220, 0, 500, 700, 750];
+  for (const st of g.strokes){
+    const r = strokePts(st), pts = r.map(T); lines.push(pts);
+    if (P.serif && r.length > 1 && dist(r[0], r[r.length-1]) > 1)
+      for (const [e, n] of [[0, 1], [r.length-1, r.length-2]]){
+        const p = r[e], q = r[n];
+        if (lv.some(v => Math.abs(v - p[1]) < 6) && Math.abs(p[0]-q[0]) < 1.2*Math.abs(p[1]-q[1])){ const [X, Y] = pts[e]; lines.push([[X - P.serif, Y], [X + P.serif, Y]]); }
+      }
+  }
+  return {cmds:union(ink(lines, P, G, ch.codePointAt(0))), adv, off, xs};
+}
+
+function sampleCmds(cmds){
+  const out = []; let cur = null, st = null, p = null;
+  for (const c of cmds){
+    if (c.type === 'M'){ cur = [[c.x, c.y]]; out.push(cur); st = p = [c.x, c.y]; }
+    else if (c.type === 'L') cur.push(p = [c.x, c.y]);
+    else if (c.type === 'Q'){ for (let k = 1; k <= 10; k++){ const t = k/10, u = 1-t; cur.push([u*u*p[0] + 2*u*t*c.x1 + t*t*c.x, u*u*p[1] + 2*u*t*c.y1 + t*t*c.y]); } p = [c.x, c.y]; }
+    else if (c.type === 'C'){ for (let k = 1; k <= 12; k++) cur.push(bez(p, [c.x1,c.y1], [c.x2,c.y2], [c.x,c.y], k/12)); p = [c.x, c.y]; }
+    else if (c.type === 'Z' && cur) cur.push(st);
+  }
+  return out;
+}
+const area = pts => pts.reduce((s, p, i) => { const q = pts[(i+1) % pts.length]; return s + p[0]*q[1] - q[0]*p[1]; }, 0)/2;
+
+function buildImp(ch, P, G){
+  const f = S.imp, gl = f.charToGlyph(ch); if (!gl || !gl.index) return null;
+  const s = 1000/f.unitsPerEm, side = G.ex + P.spacing, xs = P.wf*s, seed = ch.codePointAt(0);
+  const tp = (x, y) => { const Y = y*s; let X = side + x*xs + Y*G.tan; return P.wobble ? [X + P.wobble*nz(X, Y, seed), Y + P.wobble*nz(Y, X, seed + 7)] : [X, Y]; };
+  const cmds = gl.path.commands.map(c => {
+    const o = {type:c.type};
+    for (const [kx, ky] of [['x','y'],['x1','y1'],['x2','y2']]) if (c[kx] !== undefined) [o[kx], o[ky]] = tp(c[kx], c[ky]);
+    return o;
+  });
+  const adv = gl.advanceWidth*xs + 2*side;
+  if (!(P.bold > 0)) return {cmds, adv}; // sans graisse ajoutée, on garde les vraies courbes d'origine
+  const lines = sampleCmds(cmds); let big = 0;
+  for (const l of lines){ const a = area(l); if (Math.abs(a) > Math.abs(big)) big = a; }
+  // plume dans le même sens que les contours extérieurs, puis fusion avec la lettre d'origine
+  return {cmds:union(lines.concat(ink(lines, {...P, wobble:0, pixel:0}, G, seed, big < 0))), adv};
+}
+
+const chars = () => S.mode === 'draw' ? DRAWCH : S.impChars;
+const build = (ch, P, G) => S.mode === 'draw' ? buildDraw(ch, P, G) : S.imp ? buildImp(ch, P, G) : null;
+function metrics(P, G){
+  if (S.mode === 'draw') return {top:G.asc + 260, bot:-P.desc - 80, asc:G.asc + 260, desc:-P.desc - 120};
+  const f = S.imp, s = 1000/f.unitsPerEm;
+  return {top:f.ascender*s + 60, bot:f.descender*s - 40, asc:f.ascender*s, desc:f.descender*s};
+}
+const spaceAdv = (P, G) => (S.mode === 'draw' ? 260*P.wf : (S.imp.charToGlyph(' ').advanceWidth || 250)*1000/S.imp.unitsPerEm*P.wf) + 2*(G.ex + P.spacing);
+function rebuild(only){
+  S.G = geo(S.P);
+  if (S.mode === 'import' && !S.imp){ S.cache = {}; return; }
+  S.met = metrics(S.P, S.G); S.spAdv = spaceAdv(S.P, S.G);
+  for (const ch of only ? [only] : chars()) S.cache[ch] = build(ch, S.P, S.G);
+}
+
+// ---- Fabrication du fichier de police ----
+function makeFont(P, style, weightClass, italic){
+  const G = geo(P), m = metrics(P, G), R = Math.round;
+  const glyphs = [new opentype.Glyph({name:'.notdef', advanceWidth:500, path:new opentype.Path()})];
+  glyphs.push(new opentype.Glyph({name:'space', unicode:32, advanceWidth:R(spaceAdv(P, G)), path:new opentype.Path()}));
+  for (const ch of chars()){
+    const b = P === S.P && ch in S.cache ? S.cache[ch] : build(ch, P, G); if (!b) continue;
+    const p = new opentype.Path();
+    p.commands = b.cmds.map(c => { const o = {type:c.type}; for (const k of ['x','y','x1','y1','x2','y2']) if (c[k] !== undefined) o[k] = R(c[k]); return o; });
+    const u = ch.codePointAt(0);
+    glyphs.push(new opentype.Glyph({name:'uni' + u.toString(16).toUpperCase().padStart(4, '0'), unicode:u, advanceWidth:R(b.adv), path:p}));
+  }
+  return new opentype.Font({familyName:(S.name || 'Ma Typo').trim(), styleName:style, unitsPerEm:1000,
+    ascender:R(m.asc), descender:R(m.desc), glyphs, designer:'Fait avec Le fondeur de Pedraw',
+    weightClass:weightClass || 400, fsSelection:(italic ? 1 : 0) | (weightClass >= 700 ? 32 : 0) || 64});
+}
+let fontTimer, fontN = 0, face;
+function scheduleFont(){
+  clearTimeout(fontTimer);
+  if (S.mode === 'import' && !S.imp){ $('#status').textContent = 'Choisis une police à gauche'; return; }
+  $('#status').textContent = 'Fonte en cours…';
+  fontTimer = setTimeout(async () => {
+    rebuild(); if (S.tab === 'glyphs') drawTiles();
+    try {
+      const ff = new FontFace('Fondeur' + (++fontN), makeFont(S.P, 'Regular').toArrayBuffer());
+      await ff.load(); document.fonts.add(ff);
+      if (face) document.fonts.delete(face);
+      face = ff; document.documentElement.style.setProperty('--typo', `"${ff.family}"`);
+      $('#status').textContent = '';
+    } catch (e){ console.error(e); $('#status').textContent = 'La police n\'a pas pu être fondue : ' + e.message; }
+  }, S.mode === 'draw' ? 160 : 450);
+}
+
+// ---- Dessin à l'écran ----
+const css = k => getComputedStyle(document.documentElement).getPropertyValue(k).trim();
+function path(x, cmds, sc, ox, oy){
+  x.beginPath();
+  const X = v => ox + v*sc, Y = v => oy - v*sc;
+  for (const c of cmds){
+    if (c.type === 'M') x.moveTo(X(c.x), Y(c.y));
+    else if (c.type === 'L') x.lineTo(X(c.x), Y(c.y));
+    else if (c.type === 'Q') x.quadraticCurveTo(X(c.x1), Y(c.y1), X(c.x), Y(c.y));
+    else if (c.type === 'C') x.bezierCurveTo(X(c.x1), Y(c.y1), X(c.x2), Y(c.y2), X(c.x), Y(c.y));
+    else x.closePath();
+  }
+}
+function drawTiles(){
+  const grid = $('#grid');
+  if (S.mode === 'import' && !S.imp){ grid.innerHTML = '<div class="none">Dépose une police à gauche pour voir ses glyphes.</div>'; return; }
+  const list = chars();
+  if (grid.dataset.set !== S.mode + list.length){
+    grid.dataset.set = S.mode + list.length;
+    grid.innerHTML = list.map(ch => `<button class="gt" data-ch="${ch.replace(/"/g, '&quot;')}" title="${ch === '"' ? '&quot;' : ch}"><canvas width="112" height="112"></canvas><span>${ch === '<' ? '&lt;' : ch === '&' ? '&amp;' : ch === '"' ? '&quot;' : ch}</span></button>`).join('');
+  }
+  const ink = css('--ink'), m = S.met;
+  for (const b of grid.children){
+    const ch = b.dataset.ch, c = b.firstChild, x = c.getContext('2d'), g = S.cache[ch];
+    b.setAttribute('aria-pressed', ch === S.sel); b.classList.toggle('mod', !!S.ov[ch] && S.mode === 'draw');
+    x.clearRect(0, 0, 112, 112); if (!g) continue;
+    const sc = 100/(m.top - m.bot); x.fillStyle = ink;
+    path(x, g.cmds, sc, (112 - g.adv*sc)/2, 6 + m.top*sc); x.fill('nonzero');
+  }
+}
+let E = {}, V = {z:1, px:0, py:0}, hover = null, drawing = null, drag = null, pen = null, pick = null, pan = null, space = false, ctxHit = [];
+function nodes(){
+  const g = src(S.sel), b = S.cache[S.sel], out = []; if (!g || !b) return out;
+  g.strokes.forEach((st, si) => st.segs.forEach((s, gi) => { for (const k of ['c1','c2','p']) if (s[k]) out.push({si, gi, k, s:scr(fwd(s[k], b))}); }));
+  return out;
+}
+const fwd = ([x, y], b) => { const Y = pw(y, S.G.K); return [b.off + x*b.xs + Y*S.G.tan, Y]; };
+const scr = ([X, Y]) => [E.ox + X*E.sc, E.oy - Y*E.sc];
+const lerp = (a, b, t) => [Math.round(a[0] + (b[0] - a[0])*t), Math.round(a[1] + (b[1] - a[1])*t)];
+const same = (a, b) => a && b && a.si === b.si && a.gi === b.gi && a.k === b.k;
+function toRef(mx, my, free){
+  const b = S.cache[S.sel], X = (mx - E.ox)/E.sc, Y = (E.oy - my)/E.sc, y = pw(Y, S.G.K, 1, 0), x = (X - Y*S.G.tan - b.off)/b.xs;
+  return free ? [Math.round(x), Math.round(y)] : [Math.round(x/10)*10, Math.round(y/10)*10];
+}
+function guideList(){
+  const P = S.P, G = S.G, f = S.imp, s = f ? 1000/f.unitsPerEm : 1;
+  return S.mode === 'draw' ? [['Descendante', -P.desc], ['Ligne de base', 0], ["Hauteur d'x", P.xh], ['Capitale', G.cap], ['Ascendante', G.asc]]
+    : [['Descendante', f.descender*s], ['Ligne de base', 0], ["Hauteur d'x", (f.tables.os2?.sxHeight || 0)*s], ['Capitale', (f.tables.os2?.sCapHeight || 0)*s], ['Ascendante', f.ascender*s]].filter(v => v[1]);
+}
+// Zoom autour du curseur : le point sous la souris ne bouge pas
+function zoomAt(f, mx = E.W/2, my = E.H/2){
+  const X = (mx - E.ox)/E.sc, Y = (E.oy - my)/E.sc, z = Math.min(12, Math.max(.3, V.z*f)), sc = E.fit*z;
+  V.z = z; V.px = mx - X*sc - E.W/2 + E.adv*sc/2; V.py = my + Y*sc - E.H/2 - (E.top + E.bot)/2*sc; drawEd();
+}
+function drawEd(){
+  const c = $('#edc'), r = c.getBoundingClientRect(), d = devicePixelRatio || 1; if (!r.width) return;
+  c.width = r.width*d; c.height = r.height*d;
+  const x = c.getContext('2d'); x.setTransform(d, 0, 0, d, 0, 0);
+  const W = r.width, H = r.height, b = S.cache[S.sel], ink = css('--ink'), mid = css('--mid'), bg = css('--bg');
+  $('#gName').textContent = S.sel; $('#gCode').textContent = 'U+' + S.sel.codePointAt(0).toString(16).toUpperCase().padStart(4, '0');
+  const draw = S.mode === 'draw', g = draw ? src(S.sel) : null;
+  $('#toolSeg').classList.toggle('hide', !draw); $('#edFoot').classList.toggle('hide', !draw);
+  $('#edHint').textContent = !draw ? 'Les points se modifient en mode « Dessiner ma typo ». Ici, règle la forme avec les curseurs.'
+    : S.tool === 'pen' ? 'Clic = point d\'angle · clic-glisser = courbe · clic sur le premier point = fermer · Échap ou Entrée = finir le trait.'
+    : S.tool === 'erase' ? 'Clique sur un trait pour l\'effacer.'
+    : 'Glisse les points (carrés) et les poignées (ronds). Flèches = ajuster le point choisi · Suppr = l\'effacer · Alt = sans aimantation.';
+  $('#zl').textContent = Math.round(V.z*100) + ' %';
+  if (!S.met || (S.mode === 'import' && !S.imp)){ $('#ctxc').getContext('2d').clearRect(0, 0, 1e4, 1e4); return; }
+  // cadrage : la lettre et ses lignes remplissent l'éditeur, puis zoom et déplacement
+  const guides = guideList(), ys = guides.map(v => v[1]);
+  if (b) for (const c of b.cmds) if (c.y !== undefined) ys.push(c.y);
+  const top = Math.max(...ys) + 60, bot = Math.min(...ys) - 40, adv = b ? b.adv : 500, fit = Math.min((H - 20)/(top - bot), (W - 80)/adv);
+  Object.assign(E, {W, H, top, bot, adv, fit, sc:fit*V.z});
+  E.ox = W/2 - adv*E.sc/2 + V.px; E.oy = H/2 + (top + bot)/2*E.sc + V.py;
+  x.font = '11px "Roboto Condensed", sans-serif'; x.lineWidth = 1;
+  for (const [n, v] of guides){
+    const y = Math.round(E.oy - v*E.sc) + .5;
+    x.strokeStyle = v === 0 ? ink : mid; x.setLineDash(v === 0 ? [] : [4, 4]);
+    x.beginPath(); x.moveTo(0, y); x.lineTo(W, y); x.stroke();
+    x.fillStyle = mid; x.fillText(n, 8, y - 4);
+  }
+  x.setLineDash([2, 3]); x.strokeStyle = mid;
+  for (const v of [E.ox, E.ox + adv*E.sc]){ x.beginPath(); x.moveTo(Math.round(v) + .5, 0); x.lineTo(Math.round(v) + .5, H); x.stroke(); }
+  x.setLineDash([]);
+  drawCtx();
+  if (!b){ x.fillStyle = mid; x.font = '15px "Roboto Condensed", sans-serif'; x.fillText('Cette police n\'a pas ce caractère.', 20, H/2); return; }
+  x.fillStyle = draw ? mid : ink; x.globalAlpha = draw ? .55 : 1;
+  path(x, b.cmds, E.sc, E.ox, E.oy); x.fill('nonzero'); x.globalAlpha = 1;
+  if (!draw) return;
+  // squelette, poignées et points
+  x.strokeStyle = ink; x.lineWidth = 1.5;
+  for (const st of g.strokes){
+    x.beginPath(); x.moveTo(...scr(fwd(st.segs[0].p, b)));
+    for (let i = 1; i < st.segs.length; i++){ const sg = st.segs[i];
+      if (sg.t === 'L') x.lineTo(...scr(fwd(sg.p, b))); else x.bezierCurveTo(...scr(fwd(sg.c1, b)), ...scr(fwd(sg.c2, b)), ...scr(fwd(sg.p, b))); }
+    x.stroke();
+  }
+  x.lineWidth = 1;
+  for (const st of g.strokes) st.segs.forEach((sg, i) => {
+    if (sg.t !== 'C') return;
+    const a = scr(fwd(st.segs[i-1].p, b)), c1 = scr(fwd(sg.c1, b)), c2 = scr(fwd(sg.c2, b)), p = scr(fwd(sg.p, b));
+    x.beginPath(); x.moveTo(...a); x.lineTo(...c1); x.moveTo(...p); x.lineTo(...c2); x.stroke();
+  });
+  for (const n of nodes()){
+    const on = n.k === 'p', act = same(drag, n) || same(pick, n);
+    x.fillStyle = act ? ink : bg; x.strokeStyle = ink; x.lineWidth = 1.5;
+    x.beginPath(); on ? x.rect(n.s[0] - (act ? 5 : 4), n.s[1] - (act ? 5 : 4), act ? 10 : 8, act ? 10 : 8) : x.arc(n.s[0], n.s[1], act ? 4.5 : 3.5, 0, 7); x.fill(); x.stroke();
+  }
+  if (S.tool === 'pen' && drawing && hover && !pen){
+    const l = scr(fwd(drawing.segs[drawing.segs.length-1].p, b)), h = scr(fwd(toRef(hover[0], hover[1], hover[2]), b));
+    x.setLineDash([5, 4]); x.beginPath(); x.moveTo(...l);
+    if (drawing.out){ const o = scr(fwd(drawing.out, b)); x.bezierCurveTo(...o, ...h, ...h); } else x.lineTo(...h);
+    x.stroke(); x.setLineDash([]);
+  }
+  if (drawing?.out){ const l = scr(fwd(drawing.segs[drawing.segs.length-1].p, b)), o = scr(fwd(drawing.out, b));
+    x.beginPath(); x.moveTo(...l); x.lineTo(...o); x.stroke(); x.beginPath(); x.arc(...o, 3.5, 0, 7); x.fillStyle = bg; x.fill(); x.stroke(); }
+}
+// Ligne de contrôle : la lettre ouverte au milieu d'autres lettres, comme dans un vrai texte
+function drawCtx(){
+  const c = $('#ctxc'), r = c.getBoundingClientRect(), d = devicePixelRatio || 1; if (!r.width || !S.met) return;
+  c.width = r.width*d; c.height = r.height*d;
+  const x = c.getContext('2d'); x.setTransform(d, 0, 0, d, 0, 0); x.fillStyle = x.strokeStyle = css('--ink');
+  const items = [...($('#ctxIn').value || 'nn/nn').replaceAll('/', S.sel)].map(ch => ({ch, b:S.cache[ch]}));
+  const tot = items.reduce((s, i) => s + (i.b ? i.b.adv : S.spAdv), 0), m = S.met;
+  const sc = Math.min((r.height - 16)/(m.top - m.bot), (r.width - 24)/tot), oy = 8 + m.top*sc;
+  let X = (r.width - tot*sc)/2; ctxHit = [];
+  for (const it of items){
+    const a = (it.b ? it.b.adv : S.spAdv)*sc;
+    if (it.b){ path(x, it.b.cmds, sc, X, oy); x.fill('nonzero'); ctxHit.push([X, X + a, it.ch]);
+      if (it.ch === S.sel){ x.fillRect(X + 2, r.height - 4, a - 4, 2); } }
+    X += a;
+  }
+}
+
+// ---- Édition d'une lettre ----
+function ensureOv(){ if (!S.ov[S.sel]) S.ov[S.sel] = clone(src(S.sel)); return S.ov[S.sel]; }
+// Annuler / rétablir : une même pile pour les lettres et pour les réglages
+function pushUndo(){ S.undo.push({ch:S.sel, d:S.ov[S.sel] ? JSON.stringify(S.ov[S.sel]) : null}); S.redo = []; if (S.undo.length > 300) S.undo.shift(); }
+function commitP(){ if (JSON.stringify(S.lastP) === JSON.stringify(S.P)) return; S.undo.push({P:S.lastP}); S.redo = []; S.lastP = {...S.P}; }
+const snapOf = u => u.P ? {P:{...S.P}} : {ch:u.ch, d:S.ov[u.ch] ? JSON.stringify(S.ov[u.ch]) : null};
+function apply(u){
+  if (u.P){ S.P = {...u.P}; S.lastP = {...S.P}; syncUI(); }
+  else { if (u.d) S.ov[u.ch] = JSON.parse(u.d); else delete S.ov[u.ch]; S.sel = u.ch; }
+  drawing = null; pick = null; change();
+}
+function undo(){ const u = S.undo.pop(); if (!u) return toast('Rien à annuler'); S.redo.push(snapOf(u)); apply(u); }
+function redo(){ const u = S.redo.pop(); if (!u) return toast('Rien à rétablir'); S.undo.push(snapOf(u)); apply(u); }
+function selectGlyph(ch){ if (!ch || !chars().includes(ch)) return; finishPen(); pick = null; S.sel = ch; V.px = V.py = 0; drawTiles(); drawEd(); $('#gw').value = S.mode === 'draw' ? src(ch).w : ''; save();
+  $('#grid').querySelector('[aria-pressed=true]')?.scrollIntoView({block:'nearest'}); }
+const mouse = e => { const r = $('#edc').getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
+function quick(){ rebuild(S.sel); drawEd(); }
+function moveNode(n, dx, dy){
+  const st = S.ov[S.sel].strokes[n.si], sg = st.segs[n.gi], last = st.segs.length - 1, mv = p => { if (p){ p[0] += dx; p[1] += dy; } };
+  if (n.k === 'p'){
+    // un point entraîne ses poignées ; sur un trait fermé, le début et la fin bougent ensemble
+    const closed = last > 0 && dist(st.segs[0].p, st.segs[last].p) < .5;
+    mv(sg.c2); mv(st.segs[n.gi + 1]?.c1);
+    if (closed && n.gi === 0){ mv(st.segs[last].p); mv(st.segs[last].c2); }
+    else if (closed && n.gi === last){ mv(st.segs[0].p); mv(st.segs[1].c1); }
+  }
+  mv(sg[n.k]);
+}
+function delNode(){
+  if (!pick || pick.k !== 'p') return toast('Choisis d\'abord un point carré');
+  pushUndo(); const g = ensureOv(), sg = g.strokes[pick.si].segs;
+  if (sg.length <= 2) g.strokes.splice(pick.si, 1); // un trait réduit à un seul point disparaît
+  else if (pick.gi === 0){ sg.shift(); sg[0] = {t:'M', p:sg[0].p}; }
+  else sg.splice(pick.gi, 1);
+  pick = null; change();
+}
+function addSeg(p){
+  const prev = drawing.segs[drawing.segs.length-1].p;
+  drawing.segs.push(drawing.out ? {t:'C', c1:drawing.out, c2:lerp(prev, p, 2/3), p} : {t:'L', p});
+  drawing.out = null;
+}
+const cap = e => $('#edc').setPointerCapture(e.pointerId);
+$('#edc').addEventListener('pointerdown', e => {
+  const [mx, my] = mouse(e), b = S.cache[S.sel];
+  if (space || e.button === 1 || S.mode !== 'draw' || !b){ pan = {x:mx - V.px, y:my - V.py}; cap(e); return; }
+  if (S.tool === 'move'){
+    let best = null, bd = 10;
+    for (const n of nodes()){ const d = Math.hypot(n.s[0] - mx, n.s[1] - my); if (d < bd){ bd = d; best = n; } }
+    pick = best;
+    if (!best){ pan = {x:mx - V.px, y:my - V.py}; cap(e); drawEd(); return; } // glisser dans le vide = se déplacer
+    pushUndo(); ensureOv(); drag = best; cap(e); drawEd();
+  } else if (S.tool === 'pen'){
+    const p = toRef(mx, my, e.altKey);
+    if (drawing && drawing.segs.length > 1){ const s0 = scr(fwd(drawing.segs[0].p, b));
+      if (Math.hypot(s0[0] - mx, s0[1] - my) < 9){ pushUndo(); addSeg(drawing.segs[0].p.slice()); drawing = null; hover = null; change(); return; } }
+    pushUndo(); const g = ensureOv();
+    if (!drawing || !g.strokes.includes(drawing)){ drawing = {segs:[{t:'M', p}]}; g.strokes.push(drawing); } else addSeg(p);
+    const n = drawing.segs.length;
+    pen = {seg:drawing.segs[n-1], prev:n > 1 ? drawing.segs[n-2].p : null, x:mx, y:my, h:null}; cap(e); quick();
+  } else {
+    const g = src(S.sel);
+    const i = g.strokes.findIndex(st => strokePts(st).some(p => { const s = scr(fwd(p, b)); return Math.hypot(s[0] - mx, s[1] - my) < 10; }));
+    if (i < 0) return;
+    pushUndo(); ensureOv().strokes.splice(i, 1); change();
+  }
+});
+$('#edc').addEventListener('pointermove', e => {
+  const [mx, my] = mouse(e);
+  if (pan){ V.px = mx - pan.x; V.py = my - pan.y; drawEd(); return; }
+  if (pen){
+    if (Math.hypot(mx - pen.x, my - pen.y) < 4) return;
+    // clic-glisser : la poignée suit la souris, le point devient une courbe lisse
+    const h = toRef(mx, my, true), s = pen.seg; pen.h = h;
+    if (s.t !== 'M'){ if (s.t === 'L'){ s.t = 'C'; s.c1 = lerp(pen.prev, s.p, 1/3); } s.c2 = [2*s.p[0] - h[0], 2*s.p[1] - h[1]]; }
+    drawing.out = h; quick(); return;
+  }
+  if (drag){
+    const op = S.ov[S.sel].strokes[drag.si].segs[drag.gi][drag.k], np = toRef(mx, my, e.altKey);
+    if (np[0] === op[0] && np[1] === op[1]) return;
+    moveNode(drag, np[0] - op[0], np[1] - op[1]); quick();
+  } else if (S.tool === 'pen' && drawing){ hover = [mx, my, e.altKey]; drawEd(); }
+});
+const endDrag = () => {
+  if (pan){ pan = null; return; }
+  if (pen){ if (!pen.h) drawing.out = null; pen = null; drawTiles(); scheduleFont(); save(); drawEd(); return; }
+  if (drag){ drag = null; change(); }
+};
+$('#edc').addEventListener('pointerup', endDrag);
+$('#edc').addEventListener('pointercancel', endDrag);
+$('#edc').addEventListener('pointerleave', () => { if (hover){ hover = null; drawEd(); } });
+$('#edc').addEventListener('dblclick', () => finishPen());
+$('#edc').addEventListener('wheel', e => {
+  e.preventDefault(); const [mx, my] = mouse(e);
+  if (e.ctrlKey || e.altKey) zoomAt(Math.exp(-e.deltaY*(e.ctrlKey ? .01 : .002)), mx, my); // pincer ou Alt + molette
+  else { V.px -= e.deltaX; V.py -= e.deltaY; drawEd(); }
+}, {passive:false});
+$('#zIn').onclick = () => zoomAt(1.25); $('#zOut').onclick = () => zoomAt(.8);
+$('#zFit').onclick = () => { V = {z:1, px:0, py:0}; drawEd(); };
+$('#ctxc').onclick = e => { const r = e.target.getBoundingClientRect(), mx = e.clientX - r.left; selectGlyph(ctxHit.find(h => mx >= h[0] && mx < h[1])?.[2]); };
+$('#ctxIn').oninput = () => { drawCtx(); try { localStorage.setItem('pdw-fondeur-ctx', $('#ctxIn').value); } catch {} };
+function finishPen(){ if (drawing){ drawing = null; hover = null; change(); } }
+
+// ---- Interface ----
+function toast(t){ const el = $('#toast'); el.textContent = t; el.classList.add('on'); clearTimeout(toast.t); toast.t = setTimeout(() => el.classList.remove('on'), 2600); }
+let saveT;
+function save(){ clearTimeout(saveT); saveT = setTimeout(() => { try { localStorage.setItem('pdw-fondeur', JSON.stringify({P:S.P, ov:S.ov, name:S.name, sel:S.sel})); } catch {} }, 400); }
+function change(){ // tout de suite la lettre ouverte ; le reste (vignettes, police) juste après
+  rebuild(S.sel);
+  if (S.tab === 'glyphs') drawEd();
+  $('#gw').value = S.mode === 'draw' && src(S.sel) ? src(S.sel).w : '';
+  scheduleFont(); save();
+}
+const SLR = SL.filter(r => r.length > 1);
+$('#sliders').innerHTML = SL.map(([k, l, mi, ma, st, m, tip]) => l === undefined ? `<div class="grp">${k}</div>` : `<div class="range" data-m="${m}"><div class="range-h"><span>${l} <span class="tip" tabindex="0" data-tip="${tip}">?</span></span><output id="o_${k}"></output></div><input type="range" id="r_${k}" min="${mi}" max="${ma}" step="${st}" aria-label="${l}" title="Double-clic : valeur de départ"></div>`).join('');
+for (const [k] of SLR){
+  const r = $('#r_' + k);
+  r.addEventListener('input', () => { S.P[k] = +r.value; $('#o_' + k).textContent = fmt(k, S.P[k]); change(); });
+  r.addEventListener('change', commitP);
+  r.addEventListener('dblclick', () => { S.P[k] = DEF[k]; commitP(); syncUI(); change(); });
+}
+$('#presets').innerHTML = Object.keys(PRESETS).map(n => `<button type="button">${n}</button>`).join('');
+$('#presets').onclick = e => { const n = e.target.closest('button')?.textContent; if (!n) return; S.P = {...DEF, ...PRESETS[n]}; commitP(); syncUI(); change(); toast('Style « ' + n + ' » appliqué · Cmd+Z pour revenir'); };
+$('#nibSeg').onclick = e => { const b = e.target.closest('button'); if (!b) return; S.P.square = b.dataset.sq === '1'; commitP(); syncUI(); change(); };
+$('#mono').onchange = e => { S.P.mono = e.target.checked; commitP(); change(); };
+$('#modeSeg').onclick = e => { const b = e.target.closest('button'); if (!b || b.dataset.mode === S.mode) return; S.mode = b.dataset.mode; drawing = null; pick = null;
+  if (!chars().includes(S.sel)) S.sel = chars().includes('a') ? 'a' : chars()[0] || 'a'; syncUI(); change(); };
+$('#fname').oninput = e => { S.name = e.target.value; save(); };
+function syncUI(){
+  for (const [k] of SLR){ $('#r_' + k).value = S.P[k]; $('#o_' + k).textContent = fmt(k, S.P[k]); }
+  document.querySelectorAll('[data-m]').forEach(el => el.classList.toggle('hide', el.dataset.m !== 'both' && el.dataset.m !== S.mode));
+  document.querySelectorAll('#nibSeg button').forEach(b => b.setAttribute('aria-pressed', (b.dataset.sq === '1') === !!S.P.square));
+  document.querySelectorAll('#modeSeg button').forEach(b => b.setAttribute('aria-pressed', b.dataset.mode === S.mode));
+  document.querySelectorAll('#toolSeg button').forEach(b => b.setAttribute('aria-pressed', b.dataset.tool === S.tool));
+  $('#edbox').className = 'edbox ' + S.tool + (space ? ' hand' : '');
+  $('#mono').checked = !!S.P.mono; $('#fname').value = S.name;
+  $('#drawStart').classList.toggle('hide', S.mode !== 'draw'); $('#importStart').classList.toggle('hide', S.mode !== 'import');
+}
+document.querySelector('.tabs').onclick = e => { const b = e.target.closest('button'); if (!b) return; S.tab = b.dataset.tab;
+  document.querySelectorAll('.tabs button').forEach(t => t.setAttribute('aria-selected', t === b));
+  $('#tabText').classList.toggle('hide', S.tab !== 'text'); $('#tabGlyphs').classList.toggle('hide', S.tab !== 'glyphs');
+  $('#sizeBox').classList.toggle('hide', S.tab !== 'text'); $('#texts').classList.toggle('hide', S.tab !== 'text');
+  if (S.tab === 'glyphs'){ drawTiles(); drawEd(); } };
+$('#grid').onclick = e => selectGlyph(e.target.closest('.gt')?.dataset.ch);
+$('#toolSeg').onclick = e => { const b = e.target.closest('button'); if (!b) return; finishPen(); pick = null; S.tool = b.dataset.tool; syncUI(); drawEd(); };
+$('#undo').onclick = undo; $('#redo').onclick = redo;
+$('#resetG').onclick = () => { if (!S.ov[S.sel]) return toast('Cette lettre est déjà d\'origine'); pushUndo(); delete S.ov[S.sel]; drawing = null; pick = null; change(); };
+$('#gw').onchange = e => { if (S.mode !== 'draw') return; pushUndo(); ensureOv().w = Math.max(0, +e.target.value || 0); change(); };
+$('#size').oninput = e => { document.documentElement.style.setProperty('--sz', e.target.value + 'px'); $('#sizeOut').textContent = e.target.value + ' px'; };
+$('#water').innerHTML = [12, 16, 24, 36, 56].map(z => `<div><small>${z} px</small><span class="spec" style="font-size:${z}px">Le fondeur coule tes lettres une à une, du dessin au fichier.</span></div>`).join('');
+// Phrases de test : toutes contiennent Pedraw et les 26 lettres. Une différente à chaque visite.
+const PHRASES = [
+  "Pedraw, vexé, jongle avec un kiwi flambé qui sent le zinc et l'hydromel.",
+  "Le yak de Pedraw boit un whisky flambé, jongle, puis zappe la quiche exquise du voisin.",
+  "Pedraw explique au juge qu'un kiwi bavard fumait dans son zoo hyper chic.",
+  "Un zébu vexé kidnappe le hamster de Pedraw : fin du jogging quotidien, sauf le lundi au yacht club.",
+  "Quand Pedraw fait du kayak, le zébu jaloux mange vingt biscottes au whisky.",
+  "Pedraw jure qu'un yak vif a mixé son kiwi, bu le gaz et fondu la cheminée.",
+  "Ce matin, Pedraw a vu un phoque zen faire jongler six kiwis bleus et un yo-yo.",
+  "Pedraw fait du kung-fu avec un zébu joyeux qui mixe des crêpes au whisky light.",
+  "Exquis, le kebab de Pedraw fait jongler un zèbre myope chez le voisin.",
+  "Pedraw, zen, boxe un kiwi géant qui joue du xylophone, vêtu de fourrure chic au musée.",
+  "Le chat de Pedraw vend des kiwis flambés au juge qui zappe le yoga mexicain.",
+  "Pedraw a vu Zorro jongler avec un kiwi, six huîtres, mille quiches et un yak blafard.",
+  "Pedraw kidnappe un zèbre fluo qui joue au yam, mixe du gin et vend des chats.",
+  "Juché sur un yak, Pedraw boxe un kiwi zélé qui fume vingt-quatre cigares.",
+  "Pedraw a fixé un kiwi bleu sur le jukebox, et le zébu myope qui chante divague.",
+  "Pedraw jongle, zen : six kiwis, un yacht bleu, deux phoques, ma grand-mère et vingt fraises.",
+  "Le hibou yogi de Pedraw joue du kazoo, mixe un velouté et fait quelques crêpes.",
+  "Pedraw a juré au zébu qu'un kiwi fan de boxe chantait le gospel mieux qu'Yves.",
+  "Pedraw adore le kayak, mais le juge exige qu'il fasse du vélo, zut ! Hop, un whisky bien corsé.",
+  "Pedraw, roi du kitsch, a jonglé avec six quiches, un yak et une vieille baignoire fêlée en zinc mauve.",
+  "Sous la pluie, Pedraw vend des kiwis au zébu, qui fixe son yoga, chic et jovial, mais trempé.",
+  "Mon voisin Pedraw fait du ski en kilt, boit du whisky et jongle avec quatre zébus perplexes."
+];
+function phrase(){
+  let last = -1; try { last = +localStorage.getItem('pdw-fondeur-phrase'); } catch {}
+  let i; do i = Math.floor(Math.random()*PHRASES.length); while (i === last && PHRASES.length > 1);
+  try { localStorage.setItem('pdw-fondeur-phrase', i); } catch {}
+  return PHRASES[i];
+}
+$('#spec').textContent = phrase();
+const TEXTS = {'Autre phrase':null, 'Hamburgefonstiv':'Hamburgefonstiv', 'Alphabet':'ABCDEFGHIJKLM NOPQRSTUVWXYZ abcdefghijklm nopqrstuvwxyz',
+  'Chiffres':'0123456789 (+33) 12,50 € ?!', 'Titre':'SOLDES D\'HIVER', 'Paragraphe':'La typographie, c\'est l\'art de rendre un texte lisible et beau. Chaque lettre a sa place, son poids et son rythme : quand l\'une change, toutes les autres le sentent.'};
+$('#texts').innerHTML = Object.keys(TEXTS).map(n => `<button type="button">${n}</button>`).join('');
+$('#texts').onclick = e => { const n = e.target.closest('button')?.textContent; if (n) $('#spec').textContent = TEXTS[n] ?? phrase(); };
+addEventListener('keydown', e => {
+  const typing = e.target.closest?.('input, [contenteditable]'), mod = e.metaKey || e.ctrlKey;
+  if (mod && e.key.toLowerCase() === 'z' && !typing){ e.preventDefault(); e.shiftKey ? redo() : undo(); return; }
+  if (e.key === 'Escape'){ if (!$('#help').classList.contains('hide')) return $('#help').classList.add('hide'); finishPen(); pick = null; S.tab === 'glyphs' && drawEd(); return; }
+  if (typing || S.tab !== 'glyphs' || mod) return;
+  if (e.key === ' '){ e.preventDefault(); if (!space){ space = true; syncUI(); } return; }
+  if (e.key === 'Enter'){ finishPen(); return; }
+  if (S.mode === 'draw' && pick && (e.key === 'Backspace' || e.key === 'Delete')){ e.preventDefault(); delNode(); return; }
+  const arrows = {ArrowLeft:[-1, 0], ArrowRight:[1, 0], ArrowUp:[0, 1], ArrowDown:[0, -1]}[e.key];
+  if (arrows){
+    e.preventDefault();
+    if (S.mode === 'draw' && pick){ // flèches : 10 unités, Maj = 50, Alt = 1
+      const st = e.shiftKey ? 50 : e.altKey ? 1 : 10;
+      if (!e.repeat) pushUndo(); ensureOv(); moveNode(pick, arrows[0]*st, arrows[1]*st); change();
+    } else if (arrows[0]){ const l = chars(), i = l.indexOf(S.sel); selectGlyph(l[(i + arrows[0] + l.length) % l.length]); }
+    return;
+  }
+  if (e.key.length === 1 && chars().includes(e.key)) selectGlyph(e.key);
+});
+addEventListener('keyup', e => { if (e.key === ' ' && space){ space = false; syncUI(); } });
+new ResizeObserver(() => S.tab === 'glyphs' && drawEd()).observe($('#edbox'));
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => S.tab === 'glyphs' && (drawTiles(), drawEd()));
+new MutationObserver(() => S.tab === 'glyphs' && (drawTiles(), drawEd())).observe(document.documentElement, {attributes:true, attributeFilter:['data-theme']});
+
+// ---- Police de départ ----
+async function loadFont(file){
+  try {
+    const f = opentype.parse(await file.arrayBuffer());
+    S.imp = f;
+    const map = f.tables.cmap.glyphIndexMap;
+    S.impChars = Object.keys(map).map(Number).filter(u => u > 32 && u < 0x2200 && map[u]).sort((a, b) => a - b).slice(0, 320).map(u => String.fromCodePoint(u));
+    const fam = f.names.fontFamily?.en || Object.values(f.names.fontFamily || {})[0] || file.name.replace(/\.\w+$/, '');
+    S.name = fam + ' Fondu'; $('#dropInfo').textContent = file.name + ' · ' + S.impChars.length + ' caractères';
+    if (!S.impChars.includes(S.sel)) S.sel = S.impChars.includes('a') ? 'a' : S.impChars[0];
+    syncUI(); change();
+  } catch (e){ console.error(e); toast('Fichier illisible : prends un .otf, .ttf ou .woff (le .woff2 n\'est pas lu).'); }
+}
+$('#fontIn').onchange = e => e.target.files[0] && loadFont(e.target.files[0]);
+const drop = $('#drop');
+drop.addEventListener('dragover', e => { e.preventDefault(); drop.classList.add('over'); });
+drop.addEventListener('dragleave', () => drop.classList.remove('over'));
+drop.addEventListener('drop', e => { e.preventDefault(); drop.classList.remove('over'); e.dataTransfer.files[0] && loadFont(e.dataTransfer.files[0]); });
+
+// ---- Exports ----
+const fileName = () => (S.name || 'Ma Typo').trim().replace(/[^\w\- ]+/g, '').replace(/\s+/g, '-') || 'Ma-Typo';
+function dl(blob, name){ const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 4000); }
+function ready(){ if (S.mode === 'import' && !S.imp){ toast('Dépose d\'abord une police à gauche'); return false; } return true; }
+$('#dlOtf').onclick = () => { if (!ready()) return;
+  dl(new Blob([makeFont(S.P, 'Regular').toArrayBuffer()], {type:'font/otf'}), fileName() + '-Regular.otf'); toast('Police téléchargée : double-clic dessus pour l\'installer'); };
+function family(){ // 4 graisses autour du réglage actuel (Regular)
+  const k = S.mode === 'draw' ? 'weight' : 'bold', v = S.P[k];
+  const W = S.mode === 'draw' ? [Math.max(6, v*.45), v, v*1.7, v*2.4] : [0, v, v + 45, v + 100];
+  return [['Light', 300], ['Regular', 400], ['Bold', 700], ['Black', 900]].map(([n, wc], i) => ({n, wc, P:{...S.P, [k]:Math.round(W[i])}}));
+}
+$('#dlFam').onclick = async () => { if (!ready()) return;
+  const zip = new JSZip(), it = $('#famIt').checked, slant = Math.max(S.P.slant, 10);
+  $('#status').textContent = 'Fonte de la famille…'; await new Promise(r => setTimeout(r, 30));
+  for (const {n, wc, P} of family()){
+    zip.file(`${fileName()}-${n}.otf`, makeFont(P, n, wc).toArrayBuffer());
+    if (it) zip.file(`${fileName()}-${n}Italic.otf`, makeFont({...P, slant}, n === 'Regular' ? 'Italic' : n + ' Italic', wc, true).toArrayBuffer());
+  }
+  dl(await zip.generateAsync({type:'blob'}), fileName() + '-famille.zip'); $('#status').textContent = ''; toast('Famille téléchargée (zip)');
+};
+$('#famBtn').onclick = async () => { if (!ready()) return;
+  const box = $('#fam'); box.innerHTML = ''; $('#status').textContent = 'Fonte de la famille…'; await new Promise(r => setTimeout(r, 30));
+  for (const {n, wc, P} of family()){
+    const ff = new FontFace('FondeurFam' + n + (++fontN), makeFont(P, n, wc).toArrayBuffer()); await ff.load(); document.fonts.add(ff);
+    box.insertAdjacentHTML('beforeend', `<div><small>${n}</small><span style="font-family:'${ff.family}'">${$('#spec').textContent.slice(0, 60) || 'Pedraw jongle avec un kiwi flambé'}</span></div>`);
+  }
+  $('#status').textContent = '';
+};
+$('#saveProj').onclick = () => { if (S.mode !== 'draw') return toast('L\'enregistrement de projet sert au mode « Dessiner ma typo »');
+  dl(new Blob([JSON.stringify({fondeur:1, name:S.name, P:S.P, ov:S.ov}, null, 1)], {type:'application/json'}), fileName() + '.fondeur.json'); };
+$('#openProj').onclick = () => $('#projIn').click();
+$('#projIn').onchange = async e => { const f = e.target.files[0]; if (!f) return;
+  try { const d = JSON.parse(await f.text()); if (!d.fondeur) throw 0;
+    Object.assign(S, {mode:'draw', name:d.name || S.name, P:{...DEF, ...d.P}, ov:d.ov || {}, undo:[], redo:[]}); S.lastP = {...S.P}; syncUI(); change(); toast('Projet ouvert');
+  } catch { toast('Ce fichier n\'est pas un projet du fondeur'); } e.target.value = ''; };
+$('#helpBtn').onclick = () => $('#help').classList.remove('hide');
+$('#helpClose').onclick = () => $('#help').classList.add('hide');
+$('#help').onclick = e => { if (e.target.id === 'help') $('#help').classList.add('hide'); };
+
+try { $('#ctxIn').value = localStorage.getItem('pdw-fondeur-ctx') ?? $('#ctxIn').value; } catch {}
+syncUI(); change();
+</script>
+</body>
+</html>
