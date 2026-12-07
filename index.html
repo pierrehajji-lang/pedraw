@@ -47,7 +47,7 @@ a{color:inherit;text-decoration:none}
 .bubble-mail .ic{width:18px;height:18px}
 
 /* Points clés */
-.facts{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;padding:16px 0 56px}
+.facts{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:16px;padding:16px 0 56px}
 .fact{display:flex;gap:12px;align-items:flex-start}
 .fact .ic{width:22px;height:22px;margin-top:1px}
 .fact b{display:block;font-weight:700}
@@ -70,6 +70,8 @@ a{color:inherit;text-decoration:none}
 /* Pastille floutée au survol, comme « Voir le projet » du portfolio */
 .see{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);padding:6px 16px;border-radius:4px;background:rgba(0,0,0,.2);color:#fff;backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);font-weight:500;line-height:16px;white-space:nowrap;opacity:0;transition:opacity .4s var(--ease)}
 .tool:hover .see{opacity:1}
+/* Support conseillé (PC, tablette, téléphone), toujours visible en haut de la vignette */
+.dev{position:absolute;left:8px;top:8px;z-index:1;padding:5px 10px;border-radius:4px;background:rgba(0,0,0,.55);color:#fff;backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);font-weight:500;font-size:13px;line-height:16px}
 .tool:hover .open{border-color:var(--ink)}
 /* Illustrations en noir et blanc (les couleurs d'origine sont remplacées par des gris) */
 .illu [fill="#fff"]{fill:var(--bg)}
@@ -154,6 +156,8 @@ a{color:inherit;text-decoration:none}
       <div><b>Tout reste chez toi</b><span>Les fichiers sont traités dans ton navigateur, rien n'est envoyé en ligne.</span></div></div>
     <div class="fact rise"><svg class="ic" viewBox="0 0 24 24"><path d="M12 4v11M7.5 10.5 12 15l4.5-4.5"/><path d="M4 17v3h16v-3"/></svg>
       <div><b>Prêt pour l'imprimeur</b><span>Chaque outil exporte des fichiers propres : PDF, PNG ou SVG.</span></div></div>
+    <div class="fact rise"><svg class="ic" viewBox="0 0 24 24"><rect x="2" y="4" width="14" height="10" rx="1"/><path d="M6 18h6M9 14v4"/><rect x="17" y="9" width="5" height="10" rx="1"/></svg>
+      <div><b>Selon ton écran</b><span>Certains outils demandent un ordinateur, d'autres marchent aussi sur tablette ou téléphone : c'est indiqué en haut de chaque vignette.</span></div></div>
   </section>
 
   <div class="tools-h line rise" id="outils">
@@ -174,12 +178,14 @@ a{color:inherit;text-decoration:none}
 
 <script>
 // Pour ajouter un outil : crée son dossier à côté de « separateur » et ajoute une entrée ici.
+// support : les écrans où l'outil marche bien, parmi 'pc', 'tablette', 'mobile' (affiché sur la vignette).
 const TOOLS = [
   {
     name: 'Le séparateur',
     href: 'separateur/',
     desc: 'Sépare un visuel couleur par couleur et prépare les films de sérigraphie : aplats vectorisés, quadri ou bitmap tramé.',
     tags: ['Sérigraphie', 'Textile', 'Print'],
+    support: ['pc'],
     illu: `<video src="assets/vignettes/separateur.mp4" autoplay muted loop playsinline role="img" aria-label="Trois films de sérigraphie rouges qui s’écartent en éventail"></video>`,
   },
   {
@@ -187,6 +193,7 @@ const TOOLS = [
     href: 'brodeur/',
     desc: 'Transforme un logo en points de broderie : choix des fils, satin et remplissage automatiques, fichier machine .DST et fiche technique.',
     tags: ['Broderie', 'Textile', 'Fichier .DST'],
+    support: ['pc'],
     illu: `<video src="assets/vignettes/brodeur.mp4" autoplay muted loop playsinline role="img" aria-label="Machine à broder qui brode un logo point par point sur une casquette rouge"></video>`,
   },
   {
@@ -194,6 +201,7 @@ const TOOLS = [
     href: 'textureur/',
     desc: 'Pose du grain, du papier, de la toile ou un effet sérigraphie usée sur tes visuels, puis exporte en PNG, JPEG ou PDF à la taille d\'origine.',
     tags: ['Textures', 'Effet usé', 'Print'],
+    support: ['pc', 'tablette'],
     illu: `<video src="assets/vignettes/textureur.mp4" autoplay muted loop playsinline role="img" aria-label="Mains qui froissent une feuille de papier"></video>`,
   },
   {
@@ -201,6 +209,7 @@ const TOOLS = [
     href: 'gribouilleur/',
     desc: 'Dessine à main levée : chaque trait tremble en boucle comme un dessin animé fait main. Pinceaux, tampons textile, calques, et export GIF, PNG ou vidéo.',
     tags: ['Animation', 'GIF', 'Réseaux sociaux'],
+    support: ['pc', 'tablette'],
     illu: `<video src="assets/vignettes/gribouille.mp4" autoplay muted loop playsinline role="img" aria-label="Un stylo dessine Pedro, puis le dessin tremble"></video>`,
   },
   {
@@ -208,6 +217,7 @@ const TOOLS = [
     href: 'mockup/',
     desc: 'Pose ton design sur un t-shirt en 3D qu\'on fait tourner : cœur, anti-cœur, manches, dos ou étiquette du col. Taille, rotation, couleur du t-shirt et export PNG.',
     tags: ['Mockup', '3D', 'Textile'],
+    support: ['pc', 'tablette', 'mobile'],
     illu: `<video src="assets/vignettes/mockup.mp4" autoplay muted loop playsinline role="img" aria-label="Un papier bleu avec un portrait vient se coller sur un t-shirt jaune"></video>`,
   },
   {
@@ -215,16 +225,19 @@ const TOOLS = [
     href: 'feuilleteur/',
     desc: 'Transforme une vidéo ou un GIF en flipbook scanné : pages décalées, rythme des flips, grain argentique, poussière, papier et encre. Export MP4 en 1:1, 4:5 ou 9:16.',
     tags: ['Vidéo', 'Flipbook', 'MP4'],
+    support: ['pc'],
     illu: `<video src="assets/vignettes/feuilleteur.mp4" autoplay muted loop playsinline role="img" aria-label="Pouce qui feuillette un carnet où une balle rouge rebondit"></video>`,
   },
 ];
 
 const arrow = '<svg class="ic" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg>';
+const DEV = { pc: 'PC', tablette: 'Tablette', mobile: 'Téléphone' };
+const dev = s => `<span class="dev">${s.length === 1 ? DEV[s[0]] + ' uniquement' : s.length === 3 ? 'Tous les écrans' : s.map(d => DEV[d]).join(' · ')}</span>`;
 const esc = s => String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 document.getElementById('grid').innerHTML = TOOLS.map(t => `
   <a class="tool rise" href="${esc(t.href)}">
     <div class="tool-h"><h3>${esc(t.name)}</h3><div class="tags">${t.tags.map(g => `<span>${esc(g)}</span>`).join('')}</div></div>
-    <div class="illu">${t.illu}<span class="see">Ouvrir l'outil</span></div>
+    <div class="illu">${t.illu}${dev(t.support || ['pc'])}<span class="see">Ouvrir l'outil</span></div>
     <p>${esc(t.desc)}</p>
     <span class="pill open">Ouvrir l'outil ${arrow}</span>
   </a>`).join('') + `
