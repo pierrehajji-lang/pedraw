@@ -1,0 +1,561 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="../assets/favicon-pdw.png">
+<title>Créer un ornement vectoriel en ligne, gratuit | Pedraw</title>
+<meta name="description" content="Dessine des ornements en métal liquide : pinceau chrome, miroir, rosace, volutes, puis exporte en vectoriel .ai ou en .psd. Gratuit, dans le navigateur.">
+<link rel="canonical" href="https://pedraw.fr/ornemaniste/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Pedraw">
+<meta property="og:locale" content="fr_FR">
+<meta property="og:title" content="Créer un ornement vectoriel en ligne, gratuit | Pedraw">
+<meta property="og:description" content="Dessine des ornements en métal liquide : pinceau chrome, miroir, rosace, volutes, puis exporte en vectoriel .ai ou en .psd. Gratuit, dans le navigateur.">
+<meta property="og:url" content="https://pedraw.fr/ornemaniste/">
+<meta property="og:image" content="https://pedraw.fr/assets/partage/ornemaniste.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/paper.js/0.12.17/paper-core.min.js"></script>
+<link rel="stylesheet" href="../assets/outils.css?v=5">
+<script src="../assets/outils.js"></script>
+<style>
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 2px}
+.chips button{border:1px solid var(--line);background:var(--panel);padding:4px 12px;font:inherit;font-size:13px;cursor:pointer;color:var(--ink)}
+.chips button:hover{border-color:var(--ink)}
+.duo{display:flex;gap:8px;margin-top:10px}
+.duo .btn{flex:1;font-size:13.5px;padding:8px}
+.tip{font-style:normal}
+#motifs{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-top:10px}
+#motifs button{border:1px solid var(--line);background:none;border-radius:2px;padding:6px 2px 5px;font:inherit;font-size:12.5px;color:var(--ink);cursor:pointer}
+#motifs button:hover{border-color:var(--ink)}
+#motifs button[aria-pressed=true]{background:var(--ink);color:var(--on);border-color:var(--ink)}
+#motifs svg{display:block;width:100%;height:44px;fill:currentColor;margin-bottom:3px}
+.sws{display:flex;gap:8px;align-items:center}
+.sws .tx{width:26px;height:26px}
+.row .swb{width:30px;height:30px;display:block}
+.name{width:100%;padding:9px 12px;border:1px solid var(--line);border-radius:2px;background:var(--bg);font:inherit;font-weight:700;color:var(--ink)}
+.sheet{position:relative;border:1px solid var(--line);border-radius:2px;overflow:hidden;height:max(440px,calc(100vh - 130px));background:#ece9e5}
+.sheet canvas{position:absolute;inset:0;width:100%;height:100%}
+#cv{touch-action:none;cursor:crosshair}#ov{pointer-events:none}
+.sheet.move #cv{cursor:grab}
+.bar{position:absolute;left:50%;bottom:14px;transform:translateX(-50%);display:flex;align-items:center;gap:2px;background:var(--bg);border:1px solid var(--line);border-radius:60px;padding:4px;max-width:calc(100% - 16px);overflow-x:auto}
+.bar span{display:flex;gap:2px}.bar i{width:1px;height:18px;background:var(--line);margin:0 4px;flex:none}
+.bar button{border:0;background:none;color:var(--ink);font:inherit;font-size:14px;height:34px;padding:0 13px;border-radius:60px;cursor:pointer;white-space:nowrap}
+.bar button:hover{background:var(--soft)}.bar button[aria-pressed=true]{background:var(--ink);color:var(--on)}
+.chips button[aria-pressed=true]{background:var(--ink);color:var(--on)}
+#mats{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+#mats button{border:1px solid var(--line);background:none;border-radius:2px;padding:6px 2px;font:inherit;font-size:12.5px;color:var(--ink);cursor:pointer}
+#mats button[aria-pressed=true]{background:var(--ink);color:var(--on);border-color:var(--ink)}
+#mats i{display:block;width:30px;height:30px;border-radius:50%;margin:0 auto 4px}
+.edz{position:absolute;top:10px;right:10px;display:flex;align-items:center;gap:2px;background:var(--bg);border:1px solid var(--line);border-radius:60px;padding:2px}
+.edz button{border:0;background:none;color:var(--ink);font:inherit;font-size:13px;min-width:28px;height:26px;padding:0 8px;border-radius:60px;cursor:pointer}
+.edz button:hover{background:var(--soft)}
+.status{margin-left:auto;font-size:13px;color:var(--muted)}
+.work{position:sticky;top:0}
+@media (max-width:900px){.work{position:static;order:-1;padding-top:14px}.sheet{height:62vh}.bar{justify-content:flex-start}}
+</style>
+<script type="application/ld+json">{"@context": "https://schema.org", "@graph": [{"@type": "WebApplication", "name": "L'ornemaniste", "description": "Dessine des ornements en métal liquide : pinceau chrome, miroir, rosace, volutes, puis exporte en vectoriel .ai ou en .psd. Gratuit, dans le navigateur.", "url": "https://pedraw.fr/ornemaniste/", "image": "https://pedraw.fr/assets/partage/ornemaniste.jpg", "applicationCategory": "DesignApplication", "operatingSystem": "Navigateur web", "inLanguage": "fr", "isAccessibleForFree": true, "offers": {"@type": "Offer", "price": "0", "priceCurrency": "EUR"}, "creator": {"@id": "https://pedraw.fr/portfolio/#pedraw", "@type": "Person", "name": "Pedraw", "url": "https://pedraw.fr/portfolio/"}}, {"@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Boîte à outils Pedraw", "item": "https://pedraw.fr/"}, {"@type": "ListItem", "position": 2, "name": "L'ornemaniste", "item": "https://pedraw.fr/ornemaniste/"}]}]}</script>
+<script data-goatcounter="https://pedraw.goatcounter.com/count" async src="//gc.zgo.at/count.js"></script>
+<script>/* GoatCounter : compte les exports et les liens vers d'autres sites (Instagram…) */addEventListener("click",e=>{const b=e.target.closest("button,a");if(!b||!window.goatcounter||!goatcounter.count)return;const t=(b.getAttribute("aria-label")||b.title||b.textContent).trim().replace(/\s+/g," ").slice(0,40),ext=b.href&&b.host!==location.host;if(!ext&&!/export|télécharg|fichier|png|jpe?g|pdf|gif|mp4|vid[ée]o|zip|dst|svg|psd|\.ai|enregistr/i.test(t))return;goatcounter.count({path:ext?"lien vers "+b.host:(location.pathname.split("/").filter(Boolean).pop()||"accueil")+" · "+t,title:t,event:true})},true)</script>
+</head>
+<body>
+
+<header class="top">
+  <a href="../" class="home" title="Retour à la boîte à outils"><svg class="ic" viewBox="0 0 24 24"><path d="M15 18l-6-6 6-6"/></svg><span class="logo" data-logo="contour"></span></a>
+  <div class="sep"></div>
+  <div>
+    <h1>L'<em>ornemaniste</em></h1>
+    <p>Dessine des ornements en métal liquide, puis exporte en Illustrator ou Photoshop, gratuit et en ligne</p>
+  </div>
+  <button class="btn" id="helpBtn"><svg class="ic" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.5"/></svg><span>Comment ça marche ?</span></button>
+</header>
+
+<div class="app">
+<aside class="panel">
+  <section class="step">
+    <div class="step-h"><span class="num">1</span><h2>Pinceau</h2></div>
+    <div id="motifs"></div>
+    <div id="gPen"></div>
+  </section>
+  <section class="step">
+    <div class="step-h"><span class="num">2</span><h2>Miroir</h2></div>
+    <div class="chips" id="sym"></div>
+    <div id="gSym"></div>
+    <p class="hint">Tire les poignées de la ligne pointillée pour déplacer le miroir.</p>
+  </section>
+  <section class="step">
+    <div class="step-h"><span class="num">3</span><h2>Matière</h2></div>
+    <div id="mats"></div>
+    <div class="row" id="colRow"><span>Couleur de la matière</span><label class="swb"><input type="color" id="col" aria-label="Couleur de la matière"></label></div>
+    <div id="gMat"></div>
+  </section>
+  <section class="step">
+    <div class="step-h"><span class="num">4</span><h2>Fond</h2></div>
+    <div class="row"><span>Fond transparent</span><input type="checkbox" class="switch" id="bgOff" aria-label="Fond transparent"></div>
+    <div class="row" id="bgRow"><span>Couleur du fond</span><label class="swb"><input type="color" id="bg" aria-label="Couleur du fond"></label></div>
+  </section>
+  <section class="step">
+    <div class="step-h"><span class="num">5</span><h2>Exporter</h2></div>
+    <div class="lbl">Nom du fichier</div>
+    <input class="name" id="fname" maxlength="40" spellcheck="false">
+    <div class="lbl">Largeur <span class="tip" tabindex="0" data-tip="La taille de l'ornement dans Illustrator et Photoshop. La hauteur suit toute seule. Le PSD est en 300 dpi, la qualité d'impression.">?</span><span data-unit-pick></span></div>
+    <label class="unit"><input type="number" id="wide" data-len data-mm="200" data-min="10" data-max="1000" data-step="1" aria-label="Largeur"><span data-unit></span></label>
+    <div class="run-wrap">
+      <button class="btn primary big" id="dlAi">Télécharger en .ai (vectoriel)</button>
+      <button class="btn big" id="dlPsd" style="margin-top:8px;background:var(--bg)">Télécharger en .psd (Photoshop)</button>
+    </div>
+  </section>
+</aside>
+
+<main class="work">
+  <div class="sheet" id="sheet"><canvas id="cv" aria-label="Feuille de dessin"></canvas><canvas id="ov"></canvas>
+    <div class="edz"><button type="button" id="zOut" aria-label="Dézoomer">−</button><button type="button" id="zIn" aria-label="Zoomer">+</button><button type="button" id="zFit">Ajuster</button></div>
+    <div class="bar">
+      <span id="toolSeg"><button type="button" data-tool="pen" title="Dessiner (B)">Pinceau</button><button type="button" data-tool="gom" title="Effacer (G)">Gomme</button><button type="button" data-tool="move" title="Déplacer un trait (V)">Déplacer</button></span>
+      <i></i><button type="button" id="undo" title="Annuler (Cmd+Z)">Annuler</button><button type="button" id="redo" title="Rétablir (Cmd+Maj+Z)">Rétablir</button>
+      <i></i><button type="button" id="rand" title="Invente un ornement">Au hasard</button><button type="button" id="clear">Vider</button>
+    </div>
+  </div>
+</main>
+</div>
+
+<footer class="pdw-footer">
+  <nav class="autres" aria-label="Autres outils">Autres outils gratuits : <a href="../separateur/">Séparateur de couleurs pour sérigraphie</a> · <a href="../brodeur/">Convertir un logo en broderie DST</a> · <a href="../gribouilleur/">Dessin animé tremblé et GIF</a> · <a href="../mockup/">Mockup t-shirt 3D</a> · <a href="../feuilleteur/">Effet flipbook sur une vidéo</a> · <a href="../textureur/">Ajouter une texture à une image</a> · <a href="../fondeur/">Créer sa propre typographie</a></nav>
+  <div class="social">
+    <a href="https://www.instagram.com/pedraw_graph/" target="_blank" rel="noopener">INSTA <svg width="10" height="10" viewBox="0 0 10 10" aria-hidden="true"><path d="M2 8L8 2M3 2h5v5" stroke="currentColor" stroke-width="1.2" fill="none"/></svg></a>
+    <a href="https://www.linkedin.com/in/pierre-hajji-38a834296/" target="_blank" rel="noopener">LNKDN <svg width="10" height="10" viewBox="0 0 10 10" aria-hidden="true"><path d="M2 8L8 2M3 2h5v5" stroke="currentColor" stroke-width="1.2" fill="none"/></svg></a>
+    <a href="https://www.behance.net/pedrawstudio" target="_blank" rel="noopener">Bē <svg width="10" height="10" viewBox="0 0 10 10" aria-hidden="true"><path d="M2 8L8 2M3 2h5v5" stroke="currentColor" stroke-width="1.2" fill="none"/></svg></a>
+  </div>
+  <p class="mega"><a href="../portfolio/" aria-label="Pedraw, voir le portfolio">Ped<img class="r" src="../portfolio/assets/img/r-rond.png" alt="r">aw</a></p>
+</footer>
+
+<div class="modal hide" id="help" role="dialog" aria-modal="true" aria-labelledby="helpTitle">
+  <div class="modal-box">
+    <button class="btn icon close" id="helpClose" aria-label="Fermer"><svg class="ic" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+    <h2 id="helpTitle">Le petit lexique de l'ornemaniste</h2>
+    <p>Un ornemaniste, c'est celui qui dessine les ornements. Ici, ton trait devient du métal liquide, et le miroir le recopie.</p>
+    <div class="gloss">
+      <div><b>Fusion</b>Deux traits qui se frôlent se soudent, comme deux gouttes d'eau. Plus tu montes, plus ils s'attirent de loin.</div>
+      <div><b>Biseau</b>La largeur du bord arrondi. Petit : un métal plat aux bords brillants. Grand : un tube bien rond.</div>
+      <div><b>Miroir</b>Ton dessin est recopié de l'autre côté de la ligne. Déplace la ligne : les deux moitiés se rapprochent et fusionnent.</div>
+      <div><b>Rosace</b>Ton trait est répété en cercle autour du point central.</div>
+      <div><b>Volutes</b>Ce pinceau enroule tout seul les deux bouts du trait en spirale.</div>
+      <div><b>Lissage</b>Efface les tremblements de ta main.</div>
+      <div><b>Fichier .ai</b>Pour Illustrator : des formes nettes à toutes les tailles. Le métal y est découpé en aplats de gris.</div>
+      <div><b>Fichier .psd</b>Pour Photoshop : le métal sur fond transparent, plus la silhouette en calque de forme.</div>
+    </div>
+    <h2 style="font-size:26px;margin:26px 0 10px">Raccourcis</h2>
+    <div class="gloss">
+      <div><b>B, G, V</b>Pinceau, Gomme, Déplacer</div>
+      <div><b>Espace</b>Maintiens et tire pour te promener sur la feuille</div>
+      <div><b>Suppr</b>Efface le trait choisi (avec Déplacer)</div>
+      <div><b>Cmd+Z</b>Annuler (Cmd+Maj+Z pour rétablir)</div>
+    </div>
+  </div>
+</div>
+<div class="toast" id="toast" role="status"></div>
+
+<script>
+const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
+paper.settings.insertItems = false; paper.setup(new paper.Size(1, 1));
+const TAU = Math.PI*2, clamp = (v, a, b) => Math.min(b, Math.max(a, v)), mix = (a, b, t) => a + (b - a)*t;
+
+// ---- Les pinceaux : f(t, u, s) = épaisseur le long du trait (t de 0 à 1, u = distance, s = taille) ----
+const BR = {
+  lisse:{n:'Lisse', f:() => 1}, volute:{n:'Volutes', f:() => 1, curl:1},
+  effile:{n:'Effilé', f:t => .1 + .95*Math.sin(Math.PI*t)**.7}, goutte:{n:'Goutte', f:t => .12 + 1.5*(1 - t)**.8},
+  noeuds:{n:'Nœuds', f:(t, u, s) => 1 + .5*Math.sin(u/s*1.5)}, perles:{n:'Perles', f:() => 1, dots:1},
+  epines:{n:'Épines', f:t => .15 + .75*Math.sin(Math.PI*t)**.6, side:[1.5, [.42, .22, .05]]}, feuilles:{n:'Feuilles', f:t => .25 + .45*Math.sin(Math.PI*t)**.6, side:[2, [.15, .62, .7, .4, .05]]},
+};
+// ---- Les matières : un dégradé de reflets, du côté ombre (0) au côté lumière (1) ----
+const REF = [[0,.1],[.1,.2],[.17,.78],[.23,1],[.3,.6],[.38,.1],[.45,.28],[.5,.37],[.56,.44],[.63,.72],[.7,1],[.77,.9],[.84,.2],[.91,.5],[1,.92]];
+const MAT = {
+  chrome:{n:'Chrome', c:() => ['#0b0d0b','#60655e','#b9bdb6','#ffffff']}, or:{n:'Or', c:() => ['#221000','#96620f','#e8b23f','#fff8d8']},
+  cuivre:{n:'Cuivre', c:() => ['#210805','#9c4128','#ee9a74','#fff0e6']}, noir:{n:'Noir', c:() => ['#000000','#1b1b1e','#3c3c42','#b9b9c4']},
+  nacre:{n:'Nacre', c:() => ['#4b3f8f','#c48fe0','#8fe3e6','#fffdf2']}, bonbon:{n:'Bonbon', col:1, c:h => [tone(h, -.75), h, tone(h, .4), '#ffffff']},
+  plat:{n:'Plat', col:1, c:h => [h, h, h, h]},
+};
+const rgb = h => [1, 3, 5].map(i => parseInt(h.substr(i, 2), 16)), hexOf = a => '#' + a.map(v => Math.round(v).toString(16).padStart(2, '0')).join('');
+function tone(h, k){ return hexOf(rgb(h).map(v => k < 0 ? v*(1 + k) : mix(v, 255, k))); }
+function ramp(m, col){ // 256 couleurs
+  const c = MAT[m].c(col).map(rgb), X = [0, .4, .72, 1], o = new Uint8Array(1024);
+  for (let i = 0; i < 256; i++){
+    const x = i/255, j = Math.max(1, REF.findIndex(r => r[0] >= x)), [a, b] = [REF[j - 1], REF[j]], l = mix(a[1], b[1], (x - a[0])/(b[0] - a[0]));
+    const q = Math.max(1, X.findIndex(v => v >= l)), t = (l - X[q - 1])/(X[q] - X[q - 1]);
+    for (let z = 0; z < 3; z++) o[i*4 + z] = mix(c[q - 1][z], c[q][z], t); o[i*4 + 3] = 255;
+  }
+  return o;
+}
+
+// ---- Réglages [clé, nom, min, max, pas, départ, aide] ----
+const PEN = [['s','Taille',4,90,1,24], ['sm','Lissage',0,40,1,12,'Efface les tremblements de ta main.']];
+const GM = [['fu','Fusion',1,40,1,5,'Soude les traits qui se frôlent, comme des gouttes d\'eau.'], ['bi','Biseau',3,60,1,14,'La largeur du bord arrondi.'],
+  ['re','Relief',.2,2.5,.05,1], ['do','Douceur',.5,10,.1,2,'Adoucit les reflets.'], ['lu','Lumière',0,360,1,75,'D\'où vient la lumière.']];
+const SYM = ['Aucun','Haut / bas','Gauche / droite','Croix','Rosace'], NB = ['n','Répétitions',2,24,1,8];
+const fresh = () => ({v:2, k:[], sym:1, ax:0, ay:0, n:8, pen:{b:'lisse', s:28, sm:12}, m:{...Object.fromEntries(GM.map(d => [d[0], d[5]])), id:'chrome', col:'#e0322b'}, bg:null, name:'ornement'});
+let S = fresh(), hist = [], hi = -1, tool = 'pen', sel = null, view = {x:0, y:0, z:1};
+
+// ---- D'un trait de souris à une suite de segments ronds [x1,y1,r1,x2,y2,r2] ----
+const cache = new WeakMap();
+function even(p, d){ // points régulièrement espacés
+  const o = [p[0]]; let last = p[0];
+  for (let i = 1; i < p.length; i++){ let L; while ((L = Math.hypot(p[i][0] - last[0], p[i][1] - last[1])) >= d){ const t = d/L; last = last.map((v, j) => mix(v, p[i][j], t)); o.push(last); } }
+  return o;
+}
+function spiral(p, s){ // enroule la fin du trait
+  const n = p.length, at = i => p[Math.max(0, i)], ang = (a, b) => Math.atan2(b[1] - a[1], b[0] - a[0]);
+  let a = ang(at(n - 4), p[n - 1]), turn = 0;
+  for (let i = Math.max(5, n - 30); i < n; i++){ const d = ang(p[i - 1], p[i]) - ang(p[i - 2], p[i - 1]); turn += Math.atan2(Math.sin(d), Math.cos(d)); }
+  const g = turn < 0 ? -1 : 1, o = [], T = TAU*1.22; let [x, y, w] = p[n - 1];
+  for (let q = 0; q < T;){ const R = mix(3.9, .95, (q/T)**.75)*s, da = 4/R; q += da; a += g*da; x += Math.cos(a)*4; y += Math.sin(a)*4; o.push([x, y, w*(q > T - da*(s*.35/4) ? 1.25 : 1)]); }
+  return o;
+}
+function segs(k){
+  if (cache.has(k)) return cache.get(k);
+  const b = k.e ? BR.lisse : BR[k.b] || BR.lisse; let p = even(k.p, 4);
+  for (let q = 0; q < k.sm; q++) p = p.map((c, i) => i && i < p.length - 1 ? c.map((v, j) => (p[i - 1][j] + 2*v + p[i + 1][j])/4) : c);
+  if (b.curl && p.length > 8){ const e = spiral(p, k.s), d = spiral([...p].reverse(), k.s); p = [...d.reverse(), ...p, ...e]; }
+  const o = [], n = p.length, r = k.s/2, rad = i => Math.max(.5, r*p[i][2]*b.f(n > 1 ? i/(n - 1) : .5, i*4, k.s));
+  if (b.dots){ const st = Math.max(1, Math.round(k.s*1.05/4)); for (let i = 0; i < n; i += st) o.push(p[i][0], p[i][1], rad(i), p[i][0], p[i][1] + .01, rad(i)); }
+  else if (n === 1) o.push(p[0][0], p[0][1], r, p[0][0], p[0][1] + .01, r);
+  else for (let i = 1; i < n; i++) o.push(p[i - 1][0], p[i - 1][1], rad(i - 1), p[i][0], p[i][1], rad(i));
+  if (b.side){ const st = Math.max(2, Math.round(k.s*1.3/4)), [L, W] = b.side; let f = 1;
+    for (let i = st; i < n - st; i += st, f = -f){
+      let a = Math.atan2(p[i + 1][1] - p[i - 1][1], p[i + 1][0] - p[i - 1][0]) + f*.95, [x, y] = p[i];
+      for (let j = 1; j < W.length; j++){ const l = L*k.s/(W.length - 1), x2 = x + Math.cos(a)*l, y2 = y + Math.sin(a)*l; o.push(x, y, W[j - 1]*r*1.1, x2, y2, W[j]*r*1.1); x = x2; y = y2; a -= f*.16; }
+    } }
+  const out = new Float32Array(o); cache.set(k, out); return out;
+}
+function copies(){ // matrices [a,b,c,d,e,f]
+  const X = S.ax, Y = S.ay, I = [1,0,0,1,0,0], H = [1,0,0,-1,0,2*Y], V = [-1,0,0,1,2*X,0];
+  if (S.sym < 4) return [[I], [I, H], [I, V], [I, H, V, [-1,0,0,-1,2*X,2*Y]]][S.sym];
+  return Array.from({length:S.n}, (_, i) => { const a = TAU*i/S.n, c = Math.cos(a), s = Math.sin(a); return [c, s, -s, c, X - c*X + s*Y, Y - s*X - c*Y]; });
+}
+const ap = (m, x, y) => [m[0]*x + m[2]*y + m[4], m[1]*x + m[3]*y + m[5]];
+function bounds(){
+  let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9;
+  for (const k of S.k) if (!k.e){ const q = segs(k); for (const m of copies()) for (let i = 0; i < q.length; i += 3){ const [x, y] = ap(m, q[i], q[i + 1]), r = q[i + 2]; x0 = Math.min(x0, x - r); y0 = Math.min(y0, y - r); x1 = Math.max(x1, x + r); y1 = Math.max(y1, y + r); } }
+  return x1 < x0 ? null : {x:x0, y:y0, w:x1 - x0, h:y1 - y0};
+}
+
+// ---- Le moteur d'image (WebGL 2 : le calcul se fait sur la carte graphique) ----
+const cv = $('#cv'), ov = $('#ov'), gl = cv.getContext('webgl2', {antialias:false, alpha:false, preserveDrawingBuffer:true});
+const okGL = gl && gl.getExtension('EXT_color_buffer_float');
+let P = {}, vao, T = null, rampTex, rampKey;
+const bufs = new WeakMap();
+const HEAD = '#version 300 es\nprecision highp float;precision highp sampler2D;\n';
+function prog(vs, fs){
+  const p = gl.createProgram();
+  [[gl.VERTEX_SHADER, vs], [gl.FRAGMENT_SHADER, fs]].forEach(([t, s]) => { const o = gl.createShader(t); gl.shaderSource(o, HEAD + s); gl.compileShader(o); if (!gl.getShaderParameter(o, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(o)); gl.attachShader(p, o); });
+  gl.bindAttribLocation(p, 0, 'A'); gl.bindAttribLocation(p, 1, 'B'); gl.linkProgram(p);
+  const u = {}; for (let i = 0; i < gl.getProgramParameter(p, gl.ACTIVE_UNIFORMS); i++){ const n = gl.getActiveUniform(p, i).name; u[n] = gl.getUniformLocation(p, n); }
+  return {p, u};
+}
+function initGL(){
+  const FS = 'void main(){vec2 p=vec2((gl_VertexID<<1)&2,gl_VertexID&2);gl_Position=vec4(p*2.-1.,0,1);}';
+  // distance à un segment rond
+  P.cap = prog(`in vec3 A;in vec3 B;uniform vec4 M;uniform vec2 O;uniform vec4 F;uniform vec2 R;uniform vec2 G;out vec2 p;flat out vec3 a,b;
+    void main(){mat2 m=mat2(M.xy,M.zw);a=vec3((m*A.xy+O-F.xy)*F.z,A.z*F.z+G.x);b=vec3((m*B.xy+O-F.xy)*F.z,B.z*F.z+G.x);
+    vec2 d=b.xy-a.xy;float l=length(d);vec2 t=l>1e-4?d/l:vec2(1,0),n=vec2(-t.y,t.x);float e=max(a.z,b.z)+F.w;
+    vec2 c=vec2(gl_VertexID&1,gl_VertexID>>1);p=mix(a.xy-t*e,b.xy+t*e,c.x)+n*e*(c.y*2.-1.);gl_Position=vec4(p/R*2.-1.,0,1);}`,
+    `in vec2 p;flat in vec3 a,b;uniform vec2 G;out vec4 o;void main(){vec2 d=b.xy-a.xy;float t=clamp(dot(p-a.xy,d)/max(dot(d,d),1e-6),0.,1.);float v=distance(p,a.xy+d*t)-mix(a.z,b.z,t);o=vec4(v*G.y);}`);
+  // la « fusion » : on gonfle les traits de m, puis on mesure la distance au vide ; ce qui reste à plus de m est le métal
+  P.seed = prog(FS, `uniform sampler2D D;uniform float m;out vec2 o;float at(ivec2 q){return texelFetch(D,clamp(q,ivec2(0),textureSize(D,0)-1),0).r;}
+    void main(){ivec2 q=ivec2(gl_FragCoord);float d=at(q);o=vec2(-1e5);if(d>=m){o=gl_FragCoord.xy;if(d<m+2.){vec2 g=vec2(at(q+ivec2(1,0))-at(q-ivec2(1,0)),at(q+ivec2(0,1))-at(q-ivec2(0,1)));float l=length(g);if(l>.5&&l<4.)o-=g/l*(d-m);}}}`);
+  P.jump = prog(FS, `uniform sampler2D D;uniform int s;out vec2 o;void main(){ivec2 q=ivec2(gl_FragCoord),z=textureSize(D,0);o=vec2(-1e5);float b=1e20;
+    for(int y=-1;y<2;y++)for(int x=-1;x<2;x++){ivec2 c=q+ivec2(x,y)*s;if(c.x<0||c.y<0||c.x>=z.x||c.y>=z.y)continue;vec2 v=texelFetch(D,c,0).rg,e=v-gl_FragCoord.xy;float d=dot(e,e);if(d<b){b=d;o=v;}}}`);
+  P.blur = prog(FS, `uniform sampler2D D;uniform ivec2 d;uniform float g,m,B;uniform bool first;out vec4 o;
+    float at(ivec2 q){q=clamp(q,ivec2(0),textureSize(D,0)-1);vec4 v=texelFetch(D,q,0);return first?clamp(distance(v.rg,vec2(q)+.5)-m,-m,B):v.r;}
+    void main(){ivec2 q=ivec2(gl_FragCoord);int n=int(ceil(g*2.5));int st=max(1,(n+23)/24);float s=0.,w=0.;for(int i=-24;i<25;i++){int k=i*st;if(abs(k)>n)continue;float e=exp(-.5*float(k*k)/(g*g));s+=e*at(q+d*k);w+=e;}o=vec4(s/w);}`);
+  P.shade = prog(FS, `uniform sampler2D J,H,C;uniform float m,B,re,lu;uniform vec4 bg;uniform int mode;out vec4 o;float at(ivec2 q){return texelFetch(H,clamp(q,ivec2(0),textureSize(H,0)-1),0).r;}
+    void main(){ivec2 q=ivec2(gl_FragCoord);if(mode==0)q.y=textureSize(H,0).y-1-q.y;
+    float d=distance(texelFetch(J,q,0).rg,vec2(q)+.5)-m,a=clamp(d+.5,0.,1.);
+    vec2 g=vec2(at(q+ivec2(1,0))-at(q-ivec2(1,0)),at(q+ivec2(0,1))-at(q-ivec2(0,1)))*.25+vec2(at(q+ivec2(1,1))+at(q+ivec2(1,-1))-at(q+ivec2(-1,1))-at(q+ivec2(-1,-1)),at(q+ivec2(1,1))+at(q+ivec2(-1,1))-at(q+ivec2(1,-1))-at(q+ivec2(-1,-1)))*.125;
+    float t=clamp(at(q)/B,0.,1.);float s=re*(1.-t)/sqrt(max(1.-(1.-t)*(1.-t),.03));vec2 n=-g*s;n/=sqrt(1.+dot(n,n));
+    vec2 L=vec2(cos(lu),-sin(lu));float v=dot(n,L),w=dot(n,vec2(-L.y,L.x));
+    vec3 c=texture(C,vec2(clamp(.5+.5*(v*.9+.34*w*(1.-v*v)+.16*sin(dot(n,n)*7.)),.004,.996),.5)).rgb;
+    if(mode==0)o=vec4(mix(bg.rgb,c,a),1);else o=vec4(c,mode==1?a:clamp(d/8.+.5,0.,1.));}`);
+  vao = gl.createVertexArray();
+  rampTex = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, rampTex);
+  for (const k of [gl.TEXTURE_WRAP_S, gl.TEXTURE_WRAP_T]) gl.texParameteri(gl.TEXTURE_2D, k, gl.CLAMP_TO_EDGE);
+  for (const k of [gl.TEXTURE_MIN_FILTER, gl.TEXTURE_MAG_FILTER]) gl.texParameteri(gl.TEXTURE_2D, k, gl.LINEAR);
+}
+function targets(W, H){
+  if (T && T.W === W && T.H === H) return;
+  if (T) for (const t of T.all){ gl.deleteTexture(t.tex); gl.deleteFramebuffer(t.fb); }
+  const f32 = gl.getExtension('EXT_float_blend'), mk = fmt => { const tex = gl.createTexture(), fb = gl.createFramebuffer(); gl.bindTexture(gl.TEXTURE_2D, tex); gl.texStorage2D(gl.TEXTURE_2D, 1, fmt, W, H);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, fb); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, tex, 0); return {tex, fb}; };
+  const a = [mk(f32 ? gl.R32F : gl.R16F), mk(gl.RG32F), mk(gl.RG32F), mk(gl.R32F), mk(gl.R32F)];
+  T = {W, H, all:a, D:a[0], J:[a[1], a[2]], H:[a[3], a[4]]};
+}
+const bind = (t, u, loc) => { gl.activeTexture(gl.TEXTURE0 + u); gl.bindTexture(gl.TEXTURE_2D, t); gl.uniform1i(loc, u); };
+function pass(pr, to, set){ gl.useProgram(pr.p); gl.bindFramebuffer(gl.FRAMEBUFFER, to); set(pr.u); gl.drawArrays(gl.TRIANGLES, 0, 3); }
+function render(x0, y0, k, W, H, mode){ // mode 0 : écran ; 1 : image transparente ; 2 : pour vectoriser
+  const pw = W, ph = H; targets(W, H); gl.bindVertexArray(vao); gl.viewport(0, 0, pw, ph);
+  const m = Math.max(1.5, S.m.fu*k), B = Math.max(2, S.m.bi*k), g = Math.max(.6, S.m.do*k);
+  gl.useProgram(P.cap.p); gl.bindFramebuffer(gl.FRAMEBUFFER, T.D.fb); gl.clearBufferfv(gl.COLOR, 0, [4096, 0, 0, 0]);
+  gl.enable(gl.BLEND); gl.enableVertexAttribArray(0); gl.enableVertexAttribArray(1); gl.vertexAttribDivisor(0, 1); gl.vertexAttribDivisor(1, 1);
+  const u = P.cap.u; gl.uniform4f(u.F, x0, y0, k, m + 5); gl.uniform2f(u.R, W, H);
+  const C = copies();
+  for (const s of S.k){
+    const q = segs(s); let b = bufs.get(q);
+    if (!b){ b = gl.createBuffer(); bufs.set(q, b); gl.bindBuffer(gl.ARRAY_BUFFER, b); gl.bufferData(gl.ARRAY_BUFFER, q, gl.STATIC_DRAW); } else gl.bindBuffer(gl.ARRAY_BUFFER, b);
+    gl.vertexAttribPointer(0, 3, gl.FLOAT, false, 24, 0); gl.vertexAttribPointer(1, 3, gl.FLOAT, false, 24, 12);
+    // la gomme doit être plus large que la fusion, sinon le métal se referme dessus
+    gl.blendEquation(s.e ? gl.MAX : gl.MIN); gl.uniform2f(u.G, s.e ? Math.max(0, m*1.25 - s.s/2*k) : 0, s.e ? -1 : 1);
+    for (const c of C){ gl.uniform4f(u.M, c[0], c[1], c[2], c[3]); gl.uniform2f(u.O, c[4], c[5]); gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, q.length/6); }
+  }
+  gl.disable(gl.BLEND); gl.disableVertexAttribArray(0); gl.disableVertexAttribArray(1);
+  pass(P.seed, T.J[0].fb, u => { bind(T.D.tex, 0, u.D); gl.uniform1f(u.m, m); });
+  let j = 0; const jump = s => { pass(P.jump, T.J[1 - j].fb, u => { bind(T.J[j].tex, 0, u.D); gl.uniform1i(u.s, s); }); j = 1 - j; };
+  for (let s = 2**Math.ceil(Math.log2(m + B + 2)); s >= 1; s >>= 1) jump(s); jump(1);
+  [[1, 0], [0, 1]].forEach((d, i) => pass(P.blur, T.H[i].fb, u => { bind(i ? T.H[0].tex : T.J[j].tex, 0, u.D); gl.uniform2i(u.d, ...d); gl.uniform1f(u.g, g); gl.uniform1f(u.m, m); gl.uniform1f(u.B, B); gl.uniform1i(u.first, i ? 0 : 1); }));
+  const key = S.m.id + S.m.col; gl.activeTexture(gl.TEXTURE2); gl.bindTexture(gl.TEXTURE_2D, rampTex);
+  if (key !== rampKey){ rampKey = key; gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 256, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, ramp(S.m.id, S.m.col)); }
+  let out = null;
+  if (mode){ out = {t:gl.createTexture(), f:gl.createFramebuffer()}; gl.bindTexture(gl.TEXTURE_2D, out.t); gl.texStorage2D(gl.TEXTURE_2D, 1, gl.RGBA8, W, H); gl.bindFramebuffer(gl.FRAMEBUFFER, out.f); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, out.t, 0); }
+  pass(P.shade, out && out.f, u => { bind(T.J[j].tex, 0, u.J); bind(T.H[1].tex, 1, u.H); bind(rampTex, 2, u.C); gl.uniform1f(u.m, m); gl.uniform1f(u.B, B); gl.uniform1f(u.re, S.m.re); gl.uniform1f(u.lu, S.m.lu*TAU/360); gl.uniform4f(u.bg, ...rgb(S.bg || '#ece9e5').map(v => v/255), 1); gl.uniform1i(u.mode, mode); });
+  if (!mode) return;
+  const px = new Uint8ClampedArray(W*H*4); gl.readPixels(0, 0, W, H, gl.RGBA, gl.UNSIGNED_BYTE, px);
+  gl.deleteTexture(out.t); gl.deleteFramebuffer(out.f); return px;
+}
+
+// ---- Affichage ----
+let raf = 0; const draw = () => { raf ||= requestAnimationFrame(() => { raf = 0; paint(); }); };
+let VW = 0, VH = 0;
+function paint(){
+  VW = cv.clientWidth; VH = cv.clientHeight; if (!VW || !okGL) return;
+  // shortcut: au-delà de 3 millions de pixels on calcule un peu moins fin à l'écran (l'export garde tout)
+  const r = Math.min(devicePixelRatio || 1, Math.sqrt(3e6/(VW*VH))), W = Math.round(VW*r), H = Math.round(VH*r);
+  if (cv.width !== W || cv.height !== H){ cv.width = W; cv.height = H; }
+  render(view.x - VW/2/view.z, view.y - VH/2/view.z, view.z*r, W, H, 0);
+  const d = devicePixelRatio || 1; ov.width = VW*d; ov.height = VH*d; const x = ov.getContext('2d'); x.scale(d, d);
+  const [cx, cy] = toS(S.ax, S.ay), lum = rgb(S.bg || '#ece9e5').reduce((a, b) => a + b)/765, ink = lum > .45 ? '#0009' : '#fffb';
+  x.strokeStyle = ink; x.setLineDash([5, 5]); x.beginPath();
+  if (S.sym === 1 || S.sym === 3){ x.moveTo(0, cy); x.lineTo(VW, cy); } if (S.sym === 2 || S.sym === 3){ x.moveTo(cx, 0); x.lineTo(cx, VH); } x.stroke(); x.setLineDash([]);
+  for (const h of grips()){ x.fillStyle = '#fff'; x.strokeStyle = '#000'; x.beginPath(); x.roundRect(h.x - h.w/2, h.y - h.h/2, h.w, h.h, 8); x.fill(); x.stroke(); }
+  if (sel && S.k.includes(sel)){ const q = segs(sel); x.strokeStyle = '#1769ff'; x.lineWidth = 2; x.beginPath(); for (let i = 0; i < q.length; i += 6){ x.moveTo(...toS(q[i], q[i + 1])); x.lineTo(...toS(q[i + 3], q[i + 4])); } x.stroke(); }
+}
+const toS = (x, y) => [(x - view.x)*view.z + VW/2, (y - view.y)*view.z + VH/2], toW = (x, y) => [(x - VW/2)/view.z + view.x, (y - VH/2)/view.z + view.y];
+function grips(){
+  const [x, y] = toS(S.ax, S.ay), o = [], h = S.sym === 1 || S.sym === 3, v = S.sym === 2 || S.sym === 3;
+  if (h) o.push({x:24, y, w:40, h:16, d:'y'}, {x:VW - 24, y, w:40, h:16, d:'y'});
+  if (v) o.push({x, y:24, w:16, h:40, d:'x'}, {x, y:VH - 84, w:16, h:40, d:'x'});
+  if (S.sym === 4) o.push({x, y, w:16, h:16, d:'xy'});
+  return o;
+}
+function fit(){ VW = cv.clientWidth; VH = cv.clientHeight; const b = bounds() || {x:-500, y:-300, w:1000, h:600}; view = {x:b.x + b.w/2, y:b.y + b.h/2, z:clamp(Math.min((VW - 110)/b.w, (VH - 150)/b.h), .1, 2)}; draw(); }
+function zoom(k, sx = VW/2, sy = VH/2){ const a = toW(sx, sy); view.z = clamp(view.z*k, .1, 8); const b = toW(sx, sy); view.x += a[0] - b[0]; view.y += a[1] - b[1]; draw(); }
+
+// ---- Souris, doigt, stylet ----
+const touch = new Map(); let act = null, space = false;
+const pos = e => { const r = cv.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
+const press = e => e.pointerType === 'pen' && e.pressure ? .35 + 1.1*e.pressure : 1;
+function hit(wx, wy){
+  for (const k of [...S.k].reverse()) if (!k.e) for (const m of copies()){
+    const q = segs(k), tol = 6/view.z;
+    for (let i = 0; i < q.length; i += 6){ const a = ap(m, q[i], q[i + 1]), b = ap(m, q[i + 3], q[i + 4]), dx = b[0] - a[0], dy = b[1] - a[1], t = clamp(((wx - a[0])*dx + (wy - a[1])*dy)/(dx*dx + dy*dy || 1), 0, 1); if (Math.hypot(wx - a[0] - dx*t, wy - a[1] - dy*t) < Math.max(q[i + 2], q[i + 5]) + tol) return {k, m}; }
+  }
+}
+cv.onpointerdown = e => {
+  e.preventDefault(); document.activeElement?.blur(); try { cv.setPointerCapture(e.pointerId); } catch {} const p = pos(e); touch.set(e.pointerId, p);
+  if (touch.size === 2){ if (act?.t === 'pen') S.k.pop(); act = {t:'pinch'}; return draw(); }
+  if (touch.size > 2) return;
+  const w = toW(...p), g = grips().find(h => Math.abs(p[0] - h.x) < h.w/2 + 8 && Math.abs(p[1] - h.y) < h.h/2 + 8);
+  if (space || e.button === 1) act = {t:'pan', p};
+  else if (e.button) return;
+  else if (g) act = {t:'axis', d:g.d};
+  else if (tool === 'move'){ const h = hit(...w); sel = h ? h.k : null; act = h ? {t:'move', w, m:h.m} : {t:'pan', p}; draw(); }
+  else { const k = {b:S.pen.b, s:S.pen.s, sm:tool === 'gom' ? 4 : S.pen.sm, p:[[...w, press(e)]]}; if (tool === 'gom') k.e = 1; S.k.push(k); act = {t:'pen', k}; draw(); }
+};
+cv.onpointermove = e => {
+  const p = pos(e), old = touch.get(e.pointerId);
+  if (!act){ cv.style.cursor = grips().some(h => Math.abs(p[0] - h.x) < h.w/2 + 8 && Math.abs(p[1] - h.y) < h.h/2 + 8) ? 'move' : ''; return; }
+  if (!old) return; touch.set(e.pointerId, p); const w = toW(...p);
+  if (act.t === 'pinch'){ const o = [...touch.entries()].find(([id]) => id !== e.pointerId)?.[1]; if (!o) return; view.x -= (p[0] - old[0])/2/view.z; view.y -= (p[1] - old[1])/2/view.z; zoom(Math.hypot(p[0] - o[0], p[1] - o[1])/(Math.hypot(old[0] - o[0], old[1] - o[1]) || 1), (p[0] + o[0])/2, (p[1] + o[1])/2); }
+  if (act.t === 'pan'){ view.x -= (p[0] - act.p[0])/view.z; view.y -= (p[1] - act.p[1])/view.z; act.p = p; }
+  if (act.t === 'axis'){ if (act.d.includes('x')) S.ax = w[0]; if (act.d.includes('y')) S.ay = w[1]; }
+  if (act.t === 'move'){ const [a, b, c, d] = act.m, dx = w[0] - act.w[0], dy = w[1] - act.w[1], D = a*d - b*c, mx = (d*dx - c*dy)/D, my = (a*dy - b*dx)/D; act.w = w; sel.p = sel.p.map(q => [q[0] + mx, q[1] + my, q[2]]); cache.delete(sel); }
+  if (act.t === 'pen'){ const es = e.getCoalescedEvents?.() || []; for (const c of es.length ? es : [e]) act.k.p.push([...toW(...pos(c)), press(c)]); cache.delete(act.k); }
+  draw();
+};
+cv.onpointerup = cv.onpointercancel = e => { touch.delete(e.pointerId); if (!act || touch.size) return;
+  if (act.t === 'pen') act.k.p = act.k.p.filter((p, i, a) => !i || Math.hypot(p[0] - a[i - 1][0], p[1] - a[i - 1][1]) > .5 || i === a.length - 1).map(q => q.map(v => Math.round(v*10)/10));
+  if (act.t === 'pen') cache.delete(act.k); act = null; commit(); draw(); };
+cv.onwheel = e => { e.preventDefault(); if (e.ctrlKey || e.metaKey) zoom(Math.exp(-e.deltaY*.01), ...pos(e)); else { view.x += e.deltaX/view.z; view.y += e.deltaY/view.z; draw(); } };
+new ResizeObserver(draw).observe(cv);
+$('#zIn').onclick = () => zoom(1.25); $('#zOut').onclick = () => zoom(.8); $('#zFit').onclick = fit;
+
+// ---- Historique et sauvegarde ----
+const save = j => { try { localStorage.setItem('pdw-ornemaniste2', j); } catch {} };
+function commit(){ const j = JSON.stringify(S); if (j === hist[hi]) return; hist = hist.slice(Math.max(0, hi - 80), hi + 1); hist.push(j); hi = hist.length - 1; save(j); }
+function step(d){ if (hist[hi + d] == null) return toast(d < 0 ? 'Rien à annuler' : 'Rien à rétablir'); hi += d; S = JSON.parse(hist[hi]); sel = null; save(hist[hi]); ui(); draw(); }
+
+// ---- Panneau ----
+const pct = (d, v) => d[0] === 'lu' ? v + '°' : String(Math.round(v*100)/100);
+const tip = t => t ? ` <span class="tip" tabindex="0" data-tip="${t}">?</span>` : '';
+function ctl(box, d, o, after){
+  const [k, n, min, max, st, , help] = d, el = document.createElement('div'); el.className = 'range';
+  if (Array.isArray(min)){
+    el.innerHTML = `<div class="range-h"><span>${n}</span></div><div class="seg">${min.map((t, i) => `<button type="button" aria-pressed="${o[k] === i}">${t}</button>`).join('')}</div>`;
+    el.querySelectorAll('button').forEach((b, i, all) => b.onclick = () => { o[k] = i; all.forEach((x, j) => x.setAttribute('aria-pressed', j === i)); commit(); draw(); });
+  } else {
+    el.innerHTML = `<div class="range-h"><span>${n}${tip(help)}</span><output></output></div><input type="range" aria-label="${n}" min="${min}" max="${max}" step="${st}">`;
+    const i = el.querySelector('input'), out = el.querySelector('output'), show = () => out.textContent = pct(d, o[k]);
+    i.value = o[k]; show();
+    i.oninput = () => { o[k] = +i.value; show(); after?.(k); draw(); }; i.onchange = commit;
+  }
+  box.append(el);
+}
+
+function icon(b){ const p = []; for (let i = 0; i <= 40; i++) p.push([i*2.6, -Math.sin(i/40*TAU)*18, 1]); const k = {b, s:15, sm:0, p}, q = segs(k), X = [], Y = []; let s = '';
+  for (let i = 0; i < q.length; i += 6){ const [a, c, r, d, e, r2] = q.slice(i, i + 6), w = r + r2; X.push(a - r, a + r, d); Y.push(c - r, c + r, e); s += `<path d="M${a.toFixed(1)} ${c.toFixed(1)}L${d.toFixed(1)} ${e.toFixed(1)}" stroke-width="${w.toFixed(1)}"/>`; }
+  const x = Math.min(...X), y = Math.min(...Y); return `<svg viewBox="${x - 4} ${y - 4} ${Math.max(...X) - x + 8} ${Math.max(...Y) - y + 8}" fill="none" stroke="currentColor" stroke-linecap="round">${s}</svg>`; }
+function pills(box, list, on, pick){ box.innerHTML = ''; list.forEach(([k, html]) => { const b = document.createElement('button'); b.type = 'button'; b.innerHTML = html; b.setAttribute('aria-pressed', k === on); b.onclick = () => { pick(k); commit(); ui(); draw(); }; box.append(b); }); }
+const ICO = Object.keys(BR).map(k => [k, icon(k) + BR[k].n]);
+function ball(id){ const o = ramp(id, S.m.col), c = [.02,.2,.32,.4,.5,.6,.7,.82,1].map(x => { const i = Math.round(x*255)*4; return hexOf([o[i], o[i + 1], o[i + 2]]); }); return `<i style="background:linear-gradient(${c.reverse().join(',')})"></i>${MAT[id].n}`; }
+function ui(){
+  pills($('#motifs'), ICO, S.pen.b, k => { S.pen.b = k; tool = 'pen'; });
+  $('#gPen').innerHTML = $('#gSym').innerHTML = $('#gMat').innerHTML = '';
+  PEN.forEach(d => ctl($('#gPen'), d, S.pen));
+  pills($('#sym'), SYM.map((n, i) => [i, n]), S.sym, k => S.sym = k);
+  if (S.sym === 4) ctl($('#gSym'), NB, S);
+  pills($('#mats'), Object.keys(MAT).map(k => [k, ball(k)]), S.m.id, k => S.m.id = k);
+  $('#colRow').style.display = MAT[S.m.id].col ? '' : 'none'; $('#col').value = S.m.col; $('#col').parentNode.style.background = S.m.col;
+  GM.filter(d => S.m.id !== 'plat' || d[0] === 'fu').forEach(d => ctl($('#gMat'), d, S.m));
+  $('#bgOff').checked = !S.bg; $('#bgRow').style.display = S.bg ? '' : 'none'; $('#bg').value = S.bg || '#ffffff'; $('#bg').parentNode.style.background = S.bg || '#fff';
+  $('#fname').value = S.name; tools();
+}
+function tools(){ $$('#toolSeg button').forEach(b => b.setAttribute('aria-pressed', b.dataset.tool === tool)); $('#sheet').classList.toggle('move', tool === 'move'); if (tool !== 'move') sel = null; draw(); }
+$$('#toolSeg button').forEach(b => b.onclick = () => { tool = b.dataset.tool; tools(); });
+$('#col').oninput = e => { S.m.col = e.target.value; e.target.parentNode.style.background = S.m.col; draw(); }; $('#col').onchange = () => { commit(); ui(); };
+$('#bgOff').onchange = e => { S.bg = e.target.checked ? null : '#101010'; commit(); ui(); draw(); };
+$('#bg').oninput = e => { S.bg = e.target.value; e.target.parentNode.style.background = S.bg; draw(); }; $('#bg').onchange = commit;
+$('#fname').onchange = e => { S.name = e.target.value; commit(); };
+$('#clear').onclick = () => { if (!S.k.length) return; S.k = []; sel = null; commit(); draw(); toast('Feuille vidée : Annuler pour revenir'); };
+
+// ---- Hasard ----
+const R = (a, b) => a + Math.random()*(b - a);
+function squiggle(x, y, a, len, amp, w, ph){ const p = [[x, y, 1]]; for (let u = 0; u < len; u += 8){ a += amp*Math.sin(u/len*w + ph)*8; x += Math.cos(a)*8; y += Math.sin(a)*8; p.push([x, y, 1]); } return p.map(q => q.map(v => Math.round(v*10)/10)); }
+function grow(want, s, brushes){ // ajoute des traits qui touchent les autres sans les étouffer
+  const ros = S.sym === 4, C = copies(), all = [], near = (x, y, d) => all.some(o => Math.abs(o[0] - x) < d && Math.abs(o[1] - y) < d && Math.hypot(o[0] - x, o[1] - y) < d + o[2]);
+  for (let q = 0; S.k.length < want && q < 900; q++){
+    const first = !S.k.length, sz = Math.round(s*R(.75, 1.1));
+    const k = {b:brushes[first ? 0 : Math.floor(R(0, brushes.length))], s:sz, sm:10, p:squiggle(ros ? R(-10, 120) : R(-400, 300), ros ? R(-200, -50) : R(-200, -30), R(-3.1, 3.1), R(90, first ? 560 : 380), R(.004, .013)*(Math.random() < .5 ? 1 : -1), R(3, 8), R(0, 6))};
+    const g = segs(k), pts = []; for (let i = 0; i < g.length; i += 12) pts.push([g[i], g[i + 1], g[i + 2]]);
+    if (pts.some(p => Math.abs(p[0]) > (ros ? 330 : 470) || p[1] < -290 || p[1] > 40)) continue;
+    const self = C.slice(1).flatMap(m => pts.map(p => [...ap(m, p[0], p[1]), p[2]])), hard = pts.filter(p => near(p[0], p[1], p[2]) || self.some(o => Math.hypot(o[0] - p[0], o[1] - p[1]) < p[2] + o[2])).length/pts.length;
+    const tight = pts.filter(p => near(p[0], p[1], p[2] + 16) || self.some(o => Math.hypot(o[0] - p[0], o[1] - p[1]) < p[2] + o[2] + 16)).length/pts.length;
+    if (hard < .01 || hard > .16 || tight > (ros ? .45 : .27)) continue;
+    S.k.push(k); for (const m of C) pts.forEach(p => all.push([...ap(m, p[0], p[1]), p[2]]));
+  }
+}
+function random(){
+  S.k = []; S.ax = S.ay = 0; sel = null;
+  grow(Math.floor(R(5, 9)), R(19, 28), ['volute','volute','volute','effile','goutte','lisse', Math.random() < .5 ? 'feuilles' : 'effile']);
+  if (!S.k.length) S.k = [{b:'volute', s:18, sm:10, p:squiggle(0, -90, -1.2, R(120, 200), R(.004, .01), R(3, 6), R(0, 6))}];
+  commit(); fit();
+}
+$('#rand').onclick = random;
+const demo = random;
+
+// ---- Clavier ----
+$('#undo').onclick = () => step(-1); $('#redo').onclick = () => step(1);
+addEventListener('keydown', e => {
+  if (e.key === 'Escape') return $('#help').classList.add('hide');
+  if (e.target.matches('input:not([type=range]):not([type=checkbox])')) return;
+  const k = e.key.toLowerCase();
+  if ((e.metaKey || e.ctrlKey) && k === 'z'){ e.preventDefault(); step(e.shiftKey ? 1 : -1); }
+  else if (e.metaKey || e.ctrlKey) return;
+  else if (k === ' ' && !e.target.matches('button,input')){ e.preventDefault(); space = true; }
+  else if ((k === 'backspace' || k === 'delete') && sel){ e.preventDefault(); S.k = S.k.filter(x => x !== sel); sel = null; commit(); draw(); }
+  else if ({b:1, g:1, v:1}[k]){ tool = {b:'pen', g:'gom', v:'move'}[k]; tools(); }
+});
+addEventListener('keyup', e => { if (e.key === ' ') space = false; });
+function toast(t){ const el = $('#toast'); el.textContent = t; el.classList.add('on'); clearTimeout(toast.t); toast.t = setTimeout(() => el.classList.remove('on'), 2800); }
+$('#helpBtn').onclick = () => { $('#help').classList.remove('hide'); $('#helpClose').focus(); };
+$('#helpClose').onclick = () => $('#help').classList.add('hide');
+$('#help').onclick = e => { if (e.target.id === 'help') $('#help').classList.add('hide'); };
+
+// ---- Vectoriser : courbes de niveau d'une image (« marching squares »), puis courbes lissées ----
+const EDGES = [[],['LB'],['BR'],['LR'],['RT'],['LB','RT'],['BT'],['LT'],['TL'],['TB'],['TL','BR'],['TR'],['RL'],['RB'],['BL'],[]];
+function iso(d, w, h, lv){ // d : valeurs ; renvoie des tracés fermés, métal toujours du même côté
+  const next = new Map(), E = (c, x, y) => c === 'T' ? (y*w + x)*2 : c === 'B' ? ((y + 1)*w + x)*2 : c === 'L' ? (y*w + x)*2 + 1 : (y*w + x + 1)*2 + 1;
+  for (let y = 0; y < h - 1; y++) for (let x = 0, i = y*w; x < w - 1; x++, i++){
+    const c = (d[i] >= lv ? 8 : 0) | (d[i + 1] >= lv ? 4 : 0) | (d[i + w + 1] >= lv ? 2 : 0) | (d[i + w] >= lv ? 1 : 0);
+    for (const s of EDGES[c]) next.set(E(s[0], x, y), E(s[1], x, y));
+  }
+  const pt = k => { const i = k >> 1, x = i%w, y = (i - x)/w, a = d[i], b = d[k & 1 ? i + w : i + 1], t = clamp((lv - a)/(b - a), 0, 1); return k & 1 ? [x + .5, y + t + .5] : [x + t + .5, y + .5]; };
+  const out = [];
+  while (next.size){ const s = next.keys().next().value, pts = []; let k = s; while (next.has(k)){ pts.push(pt(k)); const n = next.get(k); next.delete(k); k = n; }
+    if (pts.length < 6) continue; const p = new paper.Path({segments:pts, closed:true}); if (Math.abs(p.area) < 8) continue; p.simplify(.35); if (p.segments.length > 1) out.push(p); }
+  return out;
+}
+function vector(box, bands = 14){
+  const k = Math.min(1800/Math.max(box.w, box.h), 4), W = Math.ceil(box.w*k), H = Math.ceil(box.h*k), px = render(box.x, box.y, k, W, H, 2), N = W*H, M = new Float32Array(N), L = new Float32Array(N);
+  let lo = 255, hi = 0;
+  for (let i = 0; i < N; i++){ M[i] = px[i*4 + 3]; L[i] = M[i] < 20 ? -50 : px[i*4]*.3 + px[i*4 + 1]*.59 + px[i*4 + 2]*.11; if (M[i] > 127){ lo = Math.min(lo, L[i]); hi = Math.max(hi, L[i]); } }
+  for (let x = 0; x < W; x++) M[x] = M[N - 1 - x] = L[x] = L[N - 1 - x] = -50; for (let y = 0; y < H; y++) M[y*W] = M[y*W + W - 1] = L[y*W] = L[y*W + W - 1] = -50;
+  if (hi - lo < 4) bands = 1;
+  const sum = Array.from({length:bands}, () => [0, 0, 0, 0]);
+  for (let i = 0; i < N; i++) if (M[i] > 127){ const s = sum[clamp(Math.floor((L[i] - lo)/(hi - lo || 1)*bands), 0, bands - 1)]; for (let z = 0; z < 3; z++) s[z] += px[i*4 + z]; s[3]++; }
+  const col = sum.map(s => s[3] ? hexOf(s.slice(0, 3).map(v => v/s[3])) : null), base = col.find(Boolean), sil = iso(M, W, H, 127.5), tones = [];
+  for (let b = 1; b < bands; b++) if (col[b]){ const paths = iso(L, W, H, lo + (hi - lo)*b/bands); if (paths.length) tones.push({hex:col[b], paths}); }
+  return {W, H, sil, base, tones};
+}
+// ---- Export .ai : un PDF vectoriel avec des calques, le format qu'Illustrator ouvre tel quel ----
+function makeAI(v, wmm){
+  const k = wmm/25.4*72/v.W, W = v.W*k, H = v.H*k, n = x => +x.toFixed(2), P = p => n(p.x*k) + ' ' + n(H - p.y*k), fill = h => rgb(h).map(x => n(x/255)).join(' ') + ' rg\n';
+  const trace = ps => ps.map(p => P(p.firstSegment.point) + ' m\n' + p.curves.map(c => c.hasHandles() ? `${P(c.point1.add(c.handle1))} ${P(c.point2.add(c.handle2))} ${P(c.point2)} c` : P(c.point2) + ' l').join('\n') + '\nh\n').join('');
+  const L = []; if (S.bg) L.push(['Fond', fill(S.bg) + `0 0 ${n(W)} ${n(H)} re f\n`]);
+  L.push(['Silhouette', fill(v.base) + trace(v.sil) + 'f*\n']);
+  if (v.tones.length) L.push(['Reflets', 'q\n' + trace(v.sil) + 'W* n\n' + v.tones.map(t => fill(t.hex) + trace(t.paths) + 'f*\n').join('') + 'Q\n']);
+  const body = L.map(([, s], i) => `/OC /L${i} BDC\n${s}EMC\n`).join(''), refs = L.map((_, i) => `${5 + i} 0 R`).join(' ');
+  const objs = [`<</Type/Catalog/Pages 2 0 R/OCProperties<</OCGs[${refs}]/D<</Order[${refs}]/ON[${refs}]>>>>>>`, '<</Type/Pages/Kids[3 0 R]/Count 1>>',
+    `<</Type/Page/Parent 2 0 R/MediaBox[0 0 ${n(W)} ${n(H)}]/Contents 4 0 R/Resources<</Properties<<${L.map((_, i) => `/L${i} ${5 + i} 0 R`).join('')}>>>>>>`,
+    `<</Length ${body.length}>>stream\n${body}endstream`, ...L.map(l => `<</Type/OCG/Name(${l[0]})>>`)];
+  let out = '%PDF-1.5\n'; const at = [];
+  objs.forEach((o, i) => { at.push(out.length); out += `${i + 1} 0 obj\n${o}\nendobj\n`; });
+  return out + `xref\n0 ${objs.length + 1}\n0000000000 65535 f \n${at.map(a => String(a).padStart(10, '0') + ' 00000 n \n').join('')}trailer\n<</Size ${objs.length + 1}/Root 1 0 R>>\nstartxref\n${out.length}\n%%EOF\n`;
+}
+
+// ---- Export .psd : le métal en image + la silhouette en calque de forme ----
+let psdLib;
+const loadPsd = () => psdLib ||= new Promise((ok, no) => { const s = document.createElement('script'); s.src = 'https://cdn.jsdelivr.net/npm/ag-psd@22.0.2/dist/bundle.js'; s.onload = ok; s.onerror = () => { psdLib = null; no(new Error('bibliothèque PSD injoignable')); }; document.head.append(s); });
+function makePSD(box, v, wmm){
+  // shortcut: au-delà de 12 millions de pixels la carte graphique peut manquer de mémoire, on baisse les dpi ; calculer par tuiles s'il faut plus grand
+  const cap = gl.getParameter(gl.MAX_TEXTURE_SIZE); let dpi = 300; const k0 = wmm/25.4*dpi/box.w, f = Math.min(1, Math.sqrt(12e6/(box.w*box.h*k0*k0)), cap/Math.max(box.w*k0, box.h*k0)), k = k0*f; dpi *= f;
+  const W = Math.round(box.w*k), H = Math.round(box.h*k), px = render(box.x, box.y, k, W, H, 1), cvs = () => { const c = document.createElement('canvas'); c.width = W; c.height = H; return c; };
+  const a = cvs(), full = cvs(), fx = full.getContext('2d'), children = []; a.getContext('2d').putImageData(new ImageData(px, W, H), 0, 0);
+  if (S.bg){ const c = cvs(), x = c.getContext('2d'); x.fillStyle = fx.fillStyle = S.bg; x.fillRect(0, 0, W, H); fx.fillRect(0, 0, W, H); children.push({name:'Fond', canvas:c}); }
+  const sil = cvs(), sx = sil.getContext('2d'), q = W/v.W, [r, g, b] = rgb(v.base); sx.scale(q, q); sx.fillStyle = v.base; sx.fill(new Path2D(v.sil.map(p => p.pathData).join('')), 'evenodd');
+  const pt = (s, h) => [(s.point.x + (h ? h.x : 0))*q, (s.point.y + (h ? h.y : 0))*q];
+  const paths = [...v.sil].sort((p, q) => Math.abs(q.area) - Math.abs(p.area)).map(p => ({open:false, operation:p.clockwise === v.sil.reduce((m, x) => Math.abs(x.area) > Math.abs(m.area) ? x : m).clockwise ? 'combine' : 'subtract', fillRule:'non-zero', knots:p.segments.map(s => ({linked:s.isSmooth(), points:[...pt(s, s.handleIn), ...pt(s), ...pt(s, s.handleOut)]}))}));
+  children.push({name:'Silhouette (forme)', hidden:true, canvas:sil, vectorFill:{type:'color', color:{r, g, b}}, vectorMask:{paths}}, {name:'Ornement ' + MAT[S.m.id].n, canvas:a});
+  fx.drawImage(a, 0, 0);
+  const res = {horizontalResolution:dpi, horizontalResolutionUnit:'PPI', widthUnit:'Centimeters', verticalResolution:dpi, verticalResolutionUnit:'PPI', heightUnit:'Centimeters'};
+  return {data:agPsd.writePsd({width:W, height:H, canvas:full, children, imageResources:{resolutionInfo:res}}, {trimImageData:true, generateThumbnail:false}), dpi, W, H};
+}
+const fileName = () => (S.name || '').trim().normalize('NFD').replace(/[^\w\- ]+/g, '').replace(/\s+/g, '-') || 'ornement';
+function dl(blob, name){ const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 4000); }
+async function exporter(btn, bands, run){
+  const wmm = PDW.get($('#wide')), b = bounds();
+  if (!(wmm >= 10 && wmm <= 1000)) return toast('Choisis une largeur entre 1 cm et 1 m');
+  if (!b || !okGL) return toast('La feuille est vide : dessine d\'abord quelque chose');
+  const pad = Math.max(b.w, b.h)*.01 + 2, box = {x:b.x - pad, y:b.y - pad, w:b.w + pad*2, h:b.h + pad*2};
+  btn.disabled = true; toast('Préparation du fichier…'); await new Promise(r => setTimeout(r, 50));
+  try { const v = vector(box, bands); if (!v.sil.length) throw new Error('tout a été effacé'); await run(v, wmm, box); } catch (e){ console.error(e); toast('Export raté : ' + e.message); }
+  btn.disabled = false; draw();
+}
+$('#dlAi').onclick = e => exporter(e.currentTarget, 14, (v, w) => { dl(new Blob([makeAI(v, w)], {type:'application/pdf'}), fileName() + '.ai'); toast('Fichier Illustrator téléchargé'); });
+$('#dlPsd').onclick = e => exporter(e.currentTarget, 1, async (v, w, box) => { await loadPsd(); const r = makePSD(box, v, w); dl(new Blob([r.data], {type:'image/vnd.adobe.photoshop'}), fileName() + '.psd'); toast(`Fichier Photoshop téléchargé : ${r.W} × ${r.H} px, ${Math.round(r.dpi)} dpi`); });
+
+// ---- Départ ----
+const hex6 = c => /^#[0-9a-f]{6}$/i.test(c);
+try { const s = JSON.parse(localStorage.getItem('pdw-ornemaniste2')), f = fresh(); if (s?.v === 2 && Array.isArray(s.k) && s.k.every(k => Array.isArray(k.p) && k.p.length && k.s > 0) && MAT[s.m?.id] && BR[s.pen?.b] && hex6(s.m.col) && (!s.bg || hex6(s.bg))) S = {...f, ...s, m:{...f.m, ...s.m}, pen:{...f.pen, ...s.pen}}; else demo(); } catch { demo(); }
+if (okGL) initGL(); else toast('Ton navigateur ne sait pas dessiner le métal : essaie Chrome, Safari ou Firefox à jour');
+commit(); ui(); fit();
+</script>
+</body>
+</html>

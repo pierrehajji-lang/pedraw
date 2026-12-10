@@ -16,3 +16,4 @@ Des [outils de graphisme gratuits](https://pedraw.fr/), à utiliser directement 
 - [Le gribouilleur](https://pedraw.fr/gribouilleur/) : Dessine à main levée : tes traits tremblent en boucle comme un dessin animé. Pinceaux, calques, export GIF, PNG ou vidéo. Gratuit, en ligne.
 - [L'essayeur](https://pedraw.fr/mockup/) : Pose ton design sur un t-shirt en 3D qu’on fait tourner : cœur, manches, dos ou col. Choisis la couleur et exporte en PNG. Gratuit, en ligne.
 - [Le fondeur](https://pedraw.fr/fondeur/) : Dessine ta propre police ou décline une typo existante (bold, condensée, italique, tremblée), puis exporte un vrai fichier OTF. Gratuit, dans le navigateur.
+- [L'ornemaniste](https://pedraw.fr/ornemaniste/) : Dessine des ornements en métal liquide : pinceau chrome, miroir, rosace, volutes, puis exporte en vectoriel .ai ou en .psd. Gratuit, dans le navigateur.
