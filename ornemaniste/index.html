@@ -172,15 +172,16 @@ const REF = [[0,.1],[.1,.2],[.17,.78],[.23,1],[.3,.6],[.38,.1],[.45,.28],[.5,.37
 const MAT = {
   chrome:{n:'Chrome', c:() => ['#0b0d0b','#60655e','#b9bdb6','#ffffff']}, or:{n:'Or', c:() => ['#221000','#96620f','#e8b23f','#fff8d8']},
   cuivre:{n:'Cuivre', c:() => ['#210805','#9c4128','#ee9a74','#fff0e6']}, noir:{n:'Noir', c:() => ['#000000','#1b1b1e','#3c3c42','#b9b9c4']},
-  nacre:{n:'Nacre', c:() => ['#4b3f8f','#c48fe0','#8fe3e6','#fffdf2']}, bonbon:{n:'Bonbon', col:1, c:h => [tone(h, -.75), h, tone(h, .4), '#ffffff']},
+  nacre:{n:'Nacre', c:() => ['#4b3f8f','#c48fe0','#8fe3e6','#fffdf2']}, heat:{n:'Heatmap', lin:1, c:() => ['#08063a','#3a1cc0','#c81f8a','#ff5a1f','#ffc62e','#fff9dc']},
+  grain:{n:'Granulé', lin:1, col:1, c:h => [tone(h, -.8), tone(h, -.35), h, tone(h, .35), tone(h, .8)]},
   plat:{n:'Plat', col:1, c:h => [h, h, h, h]},
 };
 const rgb = h => [1, 3, 5].map(i => parseInt(h.substr(i, 2), 16)), hexOf = a => '#' + a.map(v => Math.round(v).toString(16).padStart(2, '0')).join('');
 function tone(h, k){ return hexOf(rgb(h).map(v => k < 0 ? v*(1 + k) : mix(v, 255, k))); }
 function ramp(m, col){ // 256 couleurs
-  const c = MAT[m].c(col).map(rgb), X = [0, .4, .72, 1], o = new Uint8Array(1024);
+  const c = MAT[m].c(col).map(rgb), lin = MAT[m].lin, X = lin ? c.map((_, i) => i/(c.length - 1)) : [0, .4, .72, 1], o = new Uint8Array(1024);
   for (let i = 0; i < 256; i++){
-    const x = i/255, j = Math.max(1, REF.findIndex(r => r[0] >= x)), [a, b] = [REF[j - 1], REF[j]], l = mix(a[1], b[1], (x - a[0])/(b[0] - a[0]));
+    const x = i/255, j = Math.max(1, REF.findIndex(r => r[0] >= x)), [a, b] = [REF[j - 1], REF[j]], l = lin ? x : mix(a[1], b[1], (x - a[0])/(b[0] - a[0]));
     const q = Math.max(1, X.findIndex(v => v >= l)), t = (l - X[q - 1])/(X[q] - X[q - 1]);
     for (let z = 0; z < 3; z++) o[i*4 + z] = mix(c[q - 1][z], c[q][z], t); o[i*4 + 3] = 255;
   }
@@ -190,7 +191,8 @@ function ramp(m, col){ // 256 couleurs
 // ---- Réglages [clé, nom, min, max, pas, départ, aide] ----
 const PEN = [['s','Taille',4,90,1,24], ['sm','Lissage',0,40,1,12,'Efface les tremblements de ta main.']];
 const GM = [['fu','Fusion',1,40,1,5,'Soude les traits qui se frôlent, comme des gouttes d\'eau.'], ['bi','Biseau',3,60,1,14,'La largeur du bord arrondi.'],
-  ['re','Relief',.2,2.5,.05,1], ['do','Douceur',.5,10,.1,2,'Adoucit les reflets.'], ['lu','Lumière',0,360,1,75,'D\'où vient la lumière.']];
+  ['re','Relief',.2,2.5,.05,1], ['do','Douceur',.5,10,.1,2,'Adoucit les reflets.'], ['lu','Lumière',0,360,1,75,'D\'où vient la lumière.'],
+  ['gr','Grain',0,1.5,.05,0,'Rend le métal granuleux, comme du sable. Marche sur toutes les matières.'], ['gs','Taille du grain',.8,6,.1,1.8]];
 const SYM = ['Aucun','Haut / bas','Gauche / droite','Croix','Rosace'], NB = ['n','Répétitions',2,24,1,8];
 const fresh = () => ({v:2, k:[], sym:1, ax:0, ay:0, n:8, pen:{b:'lisse', s:28, sm:12}, m:{...Object.fromEntries(GM.map(d => [d[0], d[5]])), id:'chrome', col:'#e0322b'}, bg:null, name:'ornement'});
 let S = fresh(), hist = [], hi = -1, tool = 'pen', sel = null, view = {x:0, y:0, z:1};
@@ -267,13 +269,16 @@ function initGL(){
   P.blur = prog(FS, `uniform sampler2D D;uniform ivec2 d;uniform float g,m,B;uniform bool first;out vec4 o;
     float at(ivec2 q){q=clamp(q,ivec2(0),textureSize(D,0)-1);vec4 v=texelFetch(D,q,0);return first?clamp(distance(v.rg,vec2(q)+.5)-m,-m,B):v.r;}
     void main(){ivec2 q=ivec2(gl_FragCoord);int n=int(ceil(g*2.5));int st=max(1,(n+23)/24);float s=0.,w=0.;for(int i=-24;i<25;i++){int k=i*st;if(abs(k)>n)continue;float e=exp(-.5*float(k*k)/(g*g));s+=e*at(q+d*k);w+=e;}o=vec4(s/w);}`);
-  P.shade = prog(FS, `uniform sampler2D J,H,C;uniform float m,B,re,lu;uniform vec4 bg;uniform int mode;out vec4 o;float at(ivec2 q){return texelFetch(H,clamp(q,ivec2(0),textureSize(H,0)-1),0).r;}
+  P.shade = prog(FS, `uniform sampler2D J,H,C;uniform float m,B,re,lu,gr,gs;uniform int heat;uniform vec4 bg;uniform vec3 F;uniform int mode;out vec4 o;float hash(ivec2 p){uint h=uint(p.x)*374761393u+uint(p.y)*668265263u;h=(h^(h>>13))*1274126177u;return float((h^(h>>16))&65535u)/65535.;}
+    float noise(vec2 p){ivec2 i=ivec2(floor(p));vec2 f=fract(p);f=f*f*(3.-2.*f);return mix(mix(hash(i),hash(i+ivec2(1,0)),f.x),mix(hash(i+ivec2(0,1)),hash(i+ivec2(1,1)),f.x),f.y);}
+    float at(ivec2 q){return texelFetch(H,clamp(q,ivec2(0),textureSize(H,0)-1),0).r;}
     void main(){ivec2 q=ivec2(gl_FragCoord);if(mode==0)q.y=textureSize(H,0).y-1-q.y;
     float d=distance(texelFetch(J,q,0).rg,vec2(q)+.5)-m,a=clamp(d+.5,0.,1.);
     vec2 g=vec2(at(q+ivec2(1,0))-at(q-ivec2(1,0)),at(q+ivec2(0,1))-at(q-ivec2(0,1)))*.25+vec2(at(q+ivec2(1,1))+at(q+ivec2(1,-1))-at(q+ivec2(-1,1))-at(q+ivec2(-1,-1)),at(q+ivec2(1,1))+at(q+ivec2(-1,1))-at(q+ivec2(1,-1))-at(q+ivec2(-1,-1)))*.125;
-    float t=clamp(at(q)/B,0.,1.);float s=re*(1.-t)/sqrt(max(1.-(1.-t)*(1.-t),.03));vec2 n=-g*s;n/=sqrt(1.+dot(n,n));
+    float t=clamp(at(q)/B,0.,1.);float s=re*(1.-t)/sqrt(max(1.-(1.-t)*(1.-t),.03));vec2 n=-g*s;float z=0.;if(gr>0.){vec2 w=((vec2(q)+.5)/F.z+F.xy)/(mode==2?max(gs,5./F.z):gs);z=noise(w)-.5;n+=gr*1.3*vec2(noise(w+vec2(.6,0))-noise(w-vec2(.6,0)),noise(w+vec2(0,.6))-noise(w-vec2(0,.6)));}n/=sqrt(1.+dot(n,n));
     vec2 L=vec2(cos(lu),-sin(lu));float v=dot(n,L),w=dot(n,vec2(-L.y,L.x));
-    vec3 c=texture(C,vec2(clamp(.5+.5*(v*.9+.34*w*(1.-v*v)+.16*sin(dot(n,n)*7.)),.004,.996),.5)).rgb;
+    float id=heat==1?.05+.88*pow(t,.85)+.12*v+gr*.3*z:.5+gr*.25*z+.5*(v*.9+.34*w*(1.-v*v)+.16*sin(dot(n,n)*7.));
+    vec3 c=texture(C,vec2(clamp(id,.004,.996),.5)).rgb;
     if(mode==0)o=vec4(mix(bg.rgb,c,a),1);else o=vec4(c,mode==1?a:clamp(d/8.+.5,0.,1.));}`);
   vao = gl.createVertexArray();
   rampTex = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, rampTex);
@@ -315,7 +320,7 @@ function render(x0, y0, k, W, H, mode){ // mode 0 : écran ; 1 : image transpare
   if (key !== rampKey){ rampKey = key; gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 256, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, ramp(S.m.id, S.m.col)); }
   let out = null;
   if (mode){ out = {t:gl.createTexture(), f:gl.createFramebuffer()}; gl.bindTexture(gl.TEXTURE_2D, out.t); gl.texStorage2D(gl.TEXTURE_2D, 1, gl.RGBA8, W, H); gl.bindFramebuffer(gl.FRAMEBUFFER, out.f); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, out.t, 0); }
-  pass(P.shade, out && out.f, u => { bind(T.J[j].tex, 0, u.J); bind(T.H[1].tex, 1, u.H); bind(rampTex, 2, u.C); gl.uniform1f(u.m, m); gl.uniform1f(u.B, B); gl.uniform1f(u.re, S.m.re); gl.uniform1f(u.lu, S.m.lu*TAU/360); gl.uniform4f(u.bg, ...rgb(S.bg || '#ece9e5').map(v => v/255), 1); gl.uniform1i(u.mode, mode); });
+  pass(P.shade, out && out.f, u => { bind(T.J[j].tex, 0, u.J); bind(T.H[1].tex, 1, u.H); bind(rampTex, 2, u.C); gl.uniform1f(u.m, m); gl.uniform1f(u.B, B); gl.uniform1f(u.re, S.m.re); gl.uniform1f(u.gr, S.m.id === 'plat' ? 0 : S.m.gr); gl.uniform1f(u.gs, S.m.gs); gl.uniform1i(u.heat, S.m.id === 'heat' ? 1 : 0); gl.uniform3f(u.F, x0, y0, k); gl.uniform1f(u.lu, S.m.lu*TAU/360); gl.uniform4f(u.bg, ...rgb(S.bg || '#ece9e5').map(v => v/255), 1); gl.uniform1i(u.mode, mode); });
   if (!mode) return;
   const px = new Uint8ClampedArray(W*H*4); gl.readPixels(0, 0, W, H, gl.RGBA, gl.UNSIGNED_BYTE, px);
   gl.deleteTexture(out.t); gl.deleteFramebuffer(out.f); return px;
@@ -421,7 +426,7 @@ function ui(){
   PEN.forEach(d => ctl($('#gPen'), d, S.pen));
   pills($('#sym'), SYM.map((n, i) => [i, n]), S.sym, k => S.sym = k);
   if (S.sym === 4) ctl($('#gSym'), NB, S);
-  pills($('#mats'), Object.keys(MAT).map(k => [k, ball(k)]), S.m.id, k => S.m.id = k);
+  pills($('#mats'), Object.keys(MAT).map(k => [k, ball(k)]), S.m.id, k => { if (k === 'grain') S.m.gr = Math.max(S.m.gr, .8); else if (S.m.id === 'grain') S.m.gr = 0; S.m.id = k; });
   $('#colRow').style.display = MAT[S.m.id].col ? '' : 'none'; $('#col').value = S.m.col; $('#col').parentNode.style.background = S.m.col;
   GM.filter(d => S.m.id !== 'plat' || d[0] === 'fu').forEach(d => ctl($('#gMat'), d, S.m));
   $('#bgOff').checked = !S.bg; $('#bgRow').style.display = S.bg ? '' : 'none'; $('#bg').value = S.bg || '#ffffff'; $('#bg').parentNode.style.background = S.bg || '#fff';
@@ -489,7 +494,11 @@ function iso(d, w, h, lv){ // d : valeurs ; renvoie des tracés fermés, métal 
   const pt = k => { const i = k >> 1, x = i%w, y = (i - x)/w, a = d[i], b = d[k & 1 ? i + w : i + 1], t = clamp((lv - a)/(b - a), 0, 1); return k & 1 ? [x + .5, y + t + .5] : [x + t + .5, y + .5]; };
   const out = [];
   while (next.size){ const s = next.keys().next().value, pts = []; let k = s; while (next.has(k)){ pts.push(pt(k)); const n = next.get(k); next.delete(k); k = n; }
-    if (pts.length < 6) continue; const p = new paper.Path({segments:pts, closed:true}); if (Math.abs(p.area) < 8) continue; p.simplify(.35); if (p.segments.length > 1) out.push(p); }
+    if (pts.length < 6) continue; let p = new paper.Path({segments:pts, closed:true}); const A = p.area, len = p.length, b = p.bounds; if (Math.abs(A) < 8) continue; p.simplify(.35);
+    // le lissage de paper.js dérape parfois sur une boucle fermée : on le contrôle, sinon courbe sûre passant par un point sur 4
+    const off = (u, v) => Math.abs(u.x - v.x) + Math.abs(u.y - v.y) + Math.abs(u.right - v.right) + Math.abs(u.bottom - v.bottom);
+    if (p.segments.length < 2 || Math.abs(p.area - A) > .12*len || off(p.bounds, b) > 2){ const st = pts.length < 24 ? 1 : 4; p = new paper.Path({segments:pts.filter((_, i) => i%st === 0), closed:true}); p.smooth({type:'catmull-rom', factor:.5}); iso.redone = (iso.redone || 0) + 1; }
+    iso.total = (iso.total || 0) + 1; out.push(p); }
   return out;
 }
 function vector(box, bands = 14){
@@ -497,7 +506,7 @@ function vector(box, bands = 14){
   let lo = 255, hi = 0;
   for (let i = 0; i < N; i++){ M[i] = px[i*4 + 3]; L[i] = M[i] < 20 ? -50 : px[i*4]*.3 + px[i*4 + 1]*.59 + px[i*4 + 2]*.11; if (M[i] > 127){ lo = Math.min(lo, L[i]); hi = Math.max(hi, L[i]); } }
   for (let x = 0; x < W; x++) M[x] = M[N - 1 - x] = L[x] = L[N - 1 - x] = -50; for (let y = 0; y < H; y++) M[y*W] = M[y*W + W - 1] = L[y*W] = L[y*W + W - 1] = -50;
-  if (hi - lo < 4) bands = 1;
+  if (hi - lo < 4) bands = 1; else if (S.m.gr && S.m.id !== 'plat') bands = Math.min(bands, 5); // le grain fait des milliers de formes
   const sum = Array.from({length:bands}, () => [0, 0, 0, 0]);
   for (let i = 0; i < N; i++) if (M[i] > 127){ const s = sum[clamp(Math.floor((L[i] - lo)/(hi - lo || 1)*bands), 0, bands - 1)]; for (let z = 0; z < 3; z++) s[z] += px[i*4 + z]; s[3]++; }
   const col = sum.map(s => s[3] ? hexOf(s.slice(0, 3).map(v => v/s[3])) : null), base = col.find(Boolean), sil = iso(M, W, H, 127.5), tones = [];
@@ -552,8 +561,9 @@ $('#dlAi').onclick = e => exporter(e.currentTarget, 14, (v, w) => { dl(new Blob(
 $('#dlPsd').onclick = e => exporter(e.currentTarget, 1, async (v, w, box) => { await loadPsd(); const r = makePSD(box, v, w); dl(new Blob([r.data], {type:'image/vnd.adobe.photoshop'}), fileName() + '.psd'); toast(`Fichier Photoshop téléchargé : ${r.W} × ${r.H} px, ${Math.round(r.dpi)} dpi`); });
 
 // ---- Départ ----
+// l'ancienne matière « Bonbon » devient « Granulé »
 const hex6 = c => /^#[0-9a-f]{6}$/i.test(c);
-try { const s = JSON.parse(localStorage.getItem('pdw-ornemaniste2')), f = fresh(); if (s?.v === 2 && Array.isArray(s.k) && s.k.every(k => Array.isArray(k.p) && k.p.length && k.s > 0) && MAT[s.m?.id] && BR[s.pen?.b] && hex6(s.m.col) && (!s.bg || hex6(s.bg))) S = {...f, ...s, m:{...f.m, ...s.m}, pen:{...f.pen, ...s.pen}}; else demo(); } catch { demo(); }
+try { const s = JSON.parse(localStorage.getItem('pdw-ornemaniste2')), f = fresh(); if (s?.m?.id === 'bonbon') Object.assign(s.m, {id:'grain', gr:.8}); if (s?.v === 2 && Array.isArray(s.k) && s.k.every(k => Array.isArray(k.p) && k.p.length && k.s > 0) && MAT[s.m?.id] && BR[s.pen?.b] && hex6(s.m.col) && (!s.bg || hex6(s.bg))) S = {...f, ...s, m:{...f.m, ...s.m}, pen:{...f.pen, ...s.pen}}; else demo(); } catch { demo(); }
 if (okGL) initGL(); else toast('Ton navigateur ne sait pas dessiner le métal : essaie Chrome, Safari ou Firefox à jour');
 commit(); ui(); fit();
 </script>
