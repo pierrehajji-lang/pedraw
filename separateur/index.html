@@ -22,6 +22,7 @@
 .mk-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
 .mk-grid label{display:flex;flex-direction:column;gap:4px;font-size:13px}
 .mk-grid .unit{flex:none}
+#stage.damier canvas{background:repeating-conic-gradient(#d9d9d9 0 25%,#fff 0 50%) 0 0/20px 20px}
 </style>
 <script src="../assets/outils.js"></script>
 <script type="application/ld+json">{"@context": "https://schema.org", "@graph": [{"@type": "WebApplication", "name": "Le séparateur", "description": "Sépare un visuel couleur par couleur et prépare tes films de sérigraphie en ligne : aplats vectorisés, quadri ou bitmap tramé. Gratuit, dans le navigateur.", "url": "https://pedraw.fr/separateur/", "image": "https://pedraw.fr/assets/partage/separateur.jpg", "applicationCategory": "DesignApplication", "operatingSystem": "Navigateur web", "inLanguage": "fr", "isAccessibleForFree": true, "offers": {"@type": "Offer", "price": "0", "priceCurrency": "EUR"}, "creator": {"@id": "https://pedraw.fr/portfolio/#pedraw", "@type": "Person", "name": "Pedraw", "url": "https://pedraw.fr/portfolio/"}}, {"@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Boîte à outils Pedraw", "item": "https://pedraw.fr/"}, {"@type": "ListItem", "position": 2, "name": "Le séparateur", "item": "https://pedraw.fr/separateur/"}]}]}</script>
@@ -59,6 +60,11 @@
     <input type="file" id="file" accept="image/*" hidden>
 
     <div id="sizeBox" class="hide">
+      <div class="pal-actions" style="margin-top:8px">
+        <button class="btn" id="bgBtn" data-ic="wand">Supprimer le fond</button>
+        <button class="btn hide" id="bgPng" data-ic="download">Télécharger le PNG</button>
+      </div>
+      <div class="row hide" id="bgRow"><span><b>Vider aussi l'intérieur</b><span class="tip" tabindex="0" data-tip="Enlève aussi la couleur du fond enfermée dans le dessin, comme le trou d'un « O ». Laisse éteint si ton dessin contient cette couleur (ex. le blanc des yeux).">?</span></span><input type="checkbox" class="switch" id="bgIn" aria-label="Vider aussi l'intérieur"></div>
       <div class="lbl">Support
         <span class="tip" tabindex="0" data-tip="Textile : t-shirts, sweats, totes… Print : papier, affiches, cartes. Change les couleurs de l'aperçu et la position des repères de calage.">?</span></div>
       <div class="seg" data-name="supportType">
@@ -387,7 +393,8 @@ function loadFile(file){
 function loadImage(img){
   const c = document.createElement('canvas'); c.width = img.naturalWidth; c.height = img.naturalHeight;
   const ctx = c.getContext('2d'); ctx.drawImage(img,0,0);
-  Object.assign(S, { w:c.width, h:c.height, data:ctx.getImageData(0,0,c.width,c.height).data, src:c, layers:[], comp:null, view:'orig', zoom:0 });
+  Object.assign(S, { w:c.width, h:c.height, data:ctx.getImageData(0,0,c.width,c.height).data, src:c, orig:c, layers:[], comp:null, view:'orig', zoom:0 });
+  bgUi(false); $('#bgIn').checked = false;
   const t = $('#thumb').getContext('2d'), k = Math.min(112/S.w, 112/S.h);
   t.clearRect(0,0,112,112); t.drawImage(c, (112-S.w*k)/2, (112-S.h*k)/2, S.w*k, S.h*k);
   $('#fname').textContent = S.name; $('#fpx').textContent = `${S.w} × ${S.h} pixels`;
@@ -398,6 +405,54 @@ function loadImage(img){
   PDW.set($('#wcm'), Math.min(300, S.w/300*25.4));
   updateSize('w'); detectPalette(); renderFilms(); render();
 }
+
+// ============ Suppression du fond ============
+// Rend transparent le fond uni (couleur dominante du bord). Renvoie un message si ce n'est pas possible.
+// shortcut: fond uni seulement, tolérance fixe ; pour détourer une photo il faudrait un modèle d'IA
+function removeBg(d, w, h, inside){
+  const n = w*h, o = d.slice(), TOL = 48, border = [];
+  for (let x=0;x<w;x++) border.push(x, n-w+x);
+  for (let y=1;y<h-1;y++) border.push(y*w, y*w+w-1);
+  const opaque = border.filter(i => o[i*4+3] >= 128);
+  if (opaque.length < border.length*0.1) return 'Le fond est déjà transparent.';
+  const bins = new Map();
+  for (const i of opaque){ const j=i*4, k=(o[j]>>4)<<8|(o[j+1]>>4)<<4|o[j+2]>>4, b=bins.get(k)||[0,0,0,0]; b[0]+=o[j]; b[1]+=o[j+1]; b[2]+=o[j+2]; b[3]++; bins.set(k,b); }
+  const top = [...bins.values()].reduce((a,b) => b[3]>a[3] ? b : a), B = [0,1,2].map(c => top[c]/top[3]);
+  const dist = i => Math.hypot(o[i*4]-B[0], o[i*4+1]-B[1], o[i*4+2]-B[2]);
+  const isBg = i => o[i*4+3] === 0 || dist(i) <= TOL;
+  if (border.filter(isBg).length < border.length*0.5) return 'Ce fond n\'est pas uni : l\'outil ne sait enlever qu\'un fond d\'une seule couleur.';
+  const out = new Uint8Array(n), stack = new Int32Array(n); let sp = 0;
+  const visit = i => { if (!out[i] && isBg(i)){ out[i]=1; stack[sp++]=i; } };
+  if (inside) for (let i=0;i<n;i++) visit(i); else border.forEach(visit);
+  while (sp){ const i=stack[--sp], x=i%w; d[i*4+3]=0; if (x>0) visit(i-1); if (x<w-1) visit(i+1); if (i>=w) visit(i-w); if (i<n-w) visit(i+w); }
+  // Bords adoucis : on retire la part de fond mélangée au dessin, sinon il reste un liseré
+  const near = (i, fn) => { const x=i%w, y=i/w|0; for (let yy=Math.max(0,y-2);yy<=Math.min(h-1,y+2);yy++) for (let xx=Math.max(0,x-2);xx<=Math.min(w-1,x+2);xx++) fn(yy*w+xx); };
+  const edge = new Uint8Array(n);
+  for (let i=0;i<n;i++){ if (!out[i]) continue; const x=i%w;
+    if ((x>0&&!out[i-1])||(x<w-1&&!out[i+1])||(i>=w&&!out[i-w])||(i<n-w&&!out[i+w])) near(i, q => { if (!out[q]) edge[q]=1; }); }
+  for (let i=0;i<n;i++){ if (!edge[i]) continue;
+    let f=i, fd=dist(i); near(i, q => { if (!out[q] && o[q*4+3]>=128 && dist(q)>fd){ fd=dist(q); f=q; } });
+    const a = dist(i)/fd; if (f === i) continue;
+    let gap=0; for (let c=0;c<3;c++) gap += (o[i*4+c] - (B[c]+a*(o[f*4+c]-B[c])))**2;
+    if (gap > 900) continue;   // vraie couleur du dessin, pas un mélange
+    for (let c=0;c<3;c++) d[i*4+c]=o[f*4+c];
+    d[i*4+3]=o[i*4+3]*a; }
+}
+function bgUi(off){
+  S.noBg = off; $('#bgBtn').lastChild.textContent = off ? 'Remettre le fond' : 'Supprimer le fond';
+  $('#bgPng').classList.toggle('hide', !off); $('#bgRow').classList.toggle('hide', !off);
+}
+const applyBg = off => withBusy(off ? 'Suppression du fond…' : 'Retour au fond…', async () => {
+  let c = S.orig, img = c.getContext('2d').getImageData(0,0,S.w,S.h);
+  if (off){
+    const err = removeBg(img.data, S.w, S.h, $('#bgIn').checked); if (err) return toast(err);
+    c = document.createElement('canvas'); c.width = S.w; c.height = S.h; c.getContext('2d').putImageData(img,0,0);
+  }
+  Object.assign(S, { src:c, data:img.data, view:'orig' }); bgUi(off); markDirty(); render();
+});
+$('#bgBtn').onclick = () => applyBg(!S.noBg);
+$('#bgIn').onchange = () => applyBg(true);
+$('#bgPng').onclick = () => withBusy('Création du PNG…', async () => save(await pngDpi(S.src, S.srcDpi), base()+'_sans-fond.png'));
 
 function updateSize(from){
   if (!S.w) return;
@@ -840,7 +895,7 @@ function render(){
   if (typeof S.view === 'number' && !S.layers[S.view]) S.view = 'comp';
   if (S.view === 'comp' && !S.layers.length) S.view = 'orig';
   const c = S.view === 'orig' ? S.src : S.view === 'comp' ? (S.comp || composite()) : filmOf(S.layers[S.view]);
-  S.full = c;
+  S.full = c; st.classList.toggle('damier', S.view === 'orig' && S.noBg);
   $('#tabOrig').setAttribute('aria-selected', S.view === 'orig');
   $('#tabComp').setAttribute('aria-selected', S.view === 'comp');
   $('#tabFilm').setAttribute('aria-selected', typeof S.view === 'number');
