@@ -89,7 +89,7 @@ function draw(t) {
 // Images : celles de la page du projet (avant « Projet suivant »)
 window.ready = fetch(`../../works/${P}.html`).then(r => r.text()).then(s => {
   s = s.slice(0, s.indexOf('class="next'));
-  const names = [...new Set([...s.matchAll(/assets\/img\/([^"]+\.(?:png|jpg))/g)].map(m => m[1]))];
+  const names = [...new Set([...s.matchAll(/assets\/img\/([^"]+\.(?:png|jpg))/g)].map(m => m[1]))].filter(n => !n.includes('_mob.'));
   return Promise.all(names.map(n => new Promise((ok, ko) => { const i = new Image(); i.onload = () => ok(i); i.onerror = ko; i.src = `../img/${n}`; })));
 }).then(list => { IMG = list; });
 
