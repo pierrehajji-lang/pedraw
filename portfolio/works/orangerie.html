@@ -48,6 +48,9 @@
 .specimen.in text { opacity: 1; }
 .specimen.in .word { stroke-dashoffset: 0; fill: var(--fg); stroke-opacity: 0; }
 .type-legend { display: none; }
+/* Gros plan sur le tracé : bord à bord, dessiné en direct dans le canvas */
+.trace { margin: 140px calc(var(--gut) * -1) 0; }
+.trace canvas { display: block; width: 100%; aspect-ratio: 16 / 9; -webkit-mask-image: linear-gradient(transparent, #000 10%, #000 90%, transparent); mask-image: linear-gradient(transparent, #000 10%, #000 90%, transparent); }
 .glyphs { display: grid; grid-template-columns: repeat(7, 1fr); margin-top: 140px; border-top: 1px solid var(--line); border-left: 1px solid var(--line); }
 .glyphs span {
   font-family: "Orange type", serif; font-size: clamp(56px, 8vw, 150px); line-height: 1.3em; text-align: center;
@@ -66,6 +69,8 @@
   .type-legend { display: flex; flex-wrap: wrap; gap: 8px 20px; margin-top: 24px; font-size: 14px; color: var(--dim); list-style: none; }
   .type-legend li::before { content: ""; display: inline-block; width: 16px; height: 1px; margin-right: 8px; vertical-align: middle; background: var(--g); }
   .type-legend .acc::before { background: var(--acc); }
+  .trace { margin-top: 80px; }
+  .trace canvas { aspect-ratio: 4 / 5; }
   .glyphs { grid-template-columns: repeat(4, 1fr); margin-top: 80px; }
 }
 @media (prefers-reduced-motion: reduce) { .type * { transition: none !important; } }
@@ -127,6 +132,7 @@
     </svg>
     <ul class="type-legend" aria-hidden="true"><li>ascendante</li><li>hauteur d’x</li><li class="acc">ligne de base</li><li>descendante</li></ul>
   </figure>
+  <figure class="trace"><canvas role="img" aria-label="Gros plan sur le contour des lettres a, g et e d’Orange type, avec leurs points d’ancrage et leurs poignées de courbe"></canvas></figure>
   <div class="glyphs rise" role="img" aria-label="Les 28 signes d’Orange type : l’alphabet bas de casse, la virgule et le point d’interrogation"><span style="--i:0">a</span><span style="--i:1">b</span><span style="--i:2">c</span><span style="--i:3">d</span><span style="--i:4">e</span><span style="--i:5">f</span><span style="--i:6">g</span><span style="--i:7">h</span><span style="--i:8">i</span><span style="--i:9">j</span><span style="--i:10">k</span><span style="--i:11">l</span><span style="--i:12">m</span><span style="--i:13">n</span><span style="--i:14">o</span><span style="--i:15">p</span><span style="--i:16">q</span><span style="--i:17">r</span><span style="--i:18">s</span><span style="--i:19">t</span><span style="--i:20">u</span><span style="--i:21">v</span><span style="--i:22">w</span><span style="--i:23">x</span><span style="--i:24">y</span><span style="--i:25">z</span><span style="--i:26">,</span><span style="--i:27">?</span></div>
 </section>
 <section class="wrap">
@@ -181,6 +187,61 @@
   }));
   mq.addEventListener('change', draw);
   Promise.all([document.fonts.load('100px "Orange type"'), document.fonts.load('100px "Orange type Curved"')]).then(draw);
+})();
+</script>
+<script>
+// Gros plan sur le tracé : la caméra parcourt « orange » en boucle et s'arrête sur a, g et e.
+(() => {
+  // Contours tirés de orange-type.otf : m = départ, l = droite, c = courbe (2 poignées + ancre). w = chasse.
+  const G = {"o":{"w":458,"d":[["m",234,-14],["c",363,-14,448,92,448,250],["c",448,408,363,514,234,514],["c",105,514,20,408,20,250],["c",20,92,105,-14,234,-14],["c"],["m",234,40],["c",156,40,110,118,110,250],["c",110,382,156,460,234,460],["c",312,460,358,382,358,250],["c",358,118,312,40,234,40],["c"]]},"r":{"w":456,"d":[["m",49,0],["l",49,15],["c",81,15,96,52,96,91],["l",96,355],["c",96,425,70,458,20,457],["l",20,472],["l",152,495],["c",165,497,179,489,178,473],["l",176,415],["c",175,385,169,360,163,335],["l",167,334],["c",186,412,211,511,300,511],["c",382,511,452,440,433,353],["l",328,327],["l",324,339],["c",340,344,352,359,352,396],["c",352,434,330,454,296,454],["c",221,454,179,377,179,266],["l",179,91],["c",179,52,193,15,225,15],["l",225,0],["c"]]},"a":{"w":498,"d":[["m",159,-11],["c",247,-11,306,50,326,134],["l",330,133],["c",323,93,317,63,317,24],["c",317,2,327,-7,350,-1],["l",478,34],["l",476,45],["c",430,41,400,71,400,149],["l",400,354],["c",400,462,349,513,238,513],["c",124,513,44,441,55,358],["c",56,347,62,341,75,338],["l",174,316],["l",179,328],["c",151,337,141,355,141,379],["c",141,425,178,459,229,459],["c",302,459,317,410,317,329],["l",317,303],["c",99,263,40,215,40,107],["c",40,29,99,-11,159,-11],["c"],["m",127,129],["c",127,181,170,242,317,266],["l",317,257],["c",317,144,272,54,194,54],["c",148,54,127,88,127,129],["c"]]},"n":{"w":527,"d":[["m",167,369],["l",163,370],["c",170,408,175,438,175,479],["c",175,503,168,512,148,508],["l",20,484],["l",20,469],["c",73,471,93,440,93,362],["l",93,91],["c",93,47,84,15,46,15],["l",46,0],["l",222,0],["l",222,15],["c",182,15,176,50,176,91],["l",176,246],["c",176,359,221,459,299,459],["c",355,459,377,408,377,355],["l",377,91],["c",377,47,370,15,331,15],["l",331,0],["l",507,0],["l",507,15],["c",468,15,460,47,460,91],["l",460,359],["c",460,449,420,514,324,514],["c",236,514,187,453,167,369],["c"]]},"g":{"w":511,"d":[["m",401,401],["l",396,399],["c",382,433,343,514,235,514],["c",121,514,50,423,50,343],["c",50,267,90,233,107,217],["c",47,188,20,146,20,113],["c",20,65,63,40,136,40],["c",103,29,26,8,26,-74],["c",26,-169,156,-224,250,-224],["c",342,-224,480,-187,480,-64],["c",480,61,368,103,258,103],["c",180,103,89,65,89,135],["c",89,152,94,175,131,199],["c",159,180,181,167,236,167],["c",325,167,409,236,409,336],["c",409,354,407,362,405,372],["c",441,418,436,474,507,452],["l",511,464],["l",417,533],["c",359,510,366,482,401,401],["c"],["m",230,460],["c",299,460,319,386,319,343],["c",319,290,310,222,231,222],["c",167,222,140,290,140,343],["c",140,386,166,460,230,460],["c"],["m",254,49],["c",343,49,390,0,390,-64],["c",390,-121,343,-170,250,-170],["c",170,-170,116,-124,116,-70],["c",116,0,170,49,254,49],["c"]]},"e":{"w":467,"d":[["m",111,269],["l",426,269],["c",438,269,447,278,447,290],["c",447,384,394,514,232,514],["c",119,514,20,424,20,257],["c",20,135,69,-14,240,-14],["c",355,-14,414,79,434,145],["l",370,149],["c",356,150,345,142,341,129],["c",328,92,296,40,234,40],["c",101,40,111,240,111,269],["c"],["m",234,460],["c",333,460,355,340,355,306],["l",113,306],["c",118,358,144,460,234,460],["c"]]}};
+  // cx, cy : centre de la vue ; d : détail cerclé [x, y, rayon], en unités de la police
+  const VUES = [{ l: 'a', cx: 165, cy: 330, d: [118, 350, 92] }, { l: 'g', cx: 395, cy: 350, d: [455, 478, 88] }, { l: 'e', cx: 330, cy: 190, d: [400, 112, 92] }];
+  const PAS = 1.5, SAUT = 0.42, HAUT = 480; // secondes par lettre, durée du panoramique, hauteur visible en unités
+  const cv = document.querySelector('.trace canvas'), x = cv.getContext('2d'), ACC = '#ff7a1a';
+  const p = (t, a, d) => Math.min(1, Math.max(0, (t - a) / d)), out = (v) => 1 - (1 - v) ** 4, io = (v) => v < 0.5 ? 16 * v ** 5 : 1 - (2 - 2 * v) ** 5 / 2;
+  const X0 = {}; let MOT = 0;
+  for (const l in G) { X0[l] = MOT; MOT += G[l].w; }
+  const vue = (n, t) => { const v = VUES[n % 3], u = t - (n + 0.5) * PAS; return [Math.floor(n / 3) * MOT + X0[v.l] + v.cx + u * 20, v.cy + u * 7]; };
+  let W, H, t = 0;
+  const draw = () => {
+    const n = Math.max(0, Math.floor((t - SAUT / 2) / PAS)), a = vue(n, t), b = vue(n + 1, t), k = io(p(t, (n + 1) * PAS - SAUT / 2, SAUT));
+    const cx = a[0] + (b[0] - a[0]) * k, cy = a[1] + (b[1] - a[1]) * k, Z = H / HAUT, X = (u) => W / 2 + (u - cx) * Z, Y = (v) => H / 2 - (v - cy) * Z;
+    x.clearRect(0, 0, W, H);
+    x.strokeStyle = x.fillStyle = ACC; x.lineWidth = 1; x.setLineDash([5, 5]);
+    for (const v of [0, 500]) { x.beginPath(); x.moveTo(0, Y(v)); x.lineTo(W, Y(v)); x.stroke(); }
+    const m0 = Math.max(0, Math.floor(cx / MOT) - 1);
+    for (let m = m0; m < m0 + 3; m++) for (const l in G) {
+      const o = m * MOT + X0[l];
+      if (X(o + G[l].w + 100) < 0 || X(o - 100) > W) continue;
+      const pt = (s, i) => [X(o + s[i]), Y(s[i + 1])];
+      x.setLineDash([]); x.beginPath();
+      for (const s of G[l].d) { if (s.length === 1) x.closePath(); else if (s[0] === 'm') x.moveTo(...pt(s, 1)); else if (s[0] === 'l') x.lineTo(...pt(s, 1)); else x.bezierCurveTo(...pt(s, 1), ...pt(s, 3), ...pt(s, 5)); }
+      x.strokeStyle = '#fff'; x.lineWidth = 2; x.stroke();
+      const i = VUES.findIndex((v) => v.l === l), u = t - (m * 3 + i) * PAS;
+      if (i < 0 || u < 0) continue;
+      x.strokeStyle = ACC; x.lineWidth = 1.5;
+      let q, j = 0;
+      for (const s of G[l].d) {
+        if (s.length === 1) continue;
+        const f = pt(s, s.length - 2), k = out(p(u, 0.02 + j++ * 0.012, 0.4)), c = 8 * k;
+        if (s[0] === 'c' && k) for (const [A, B] of [[q, pt(s, 1)], [f, pt(s, 3)]]) {
+          const hx = A[0] + (B[0] - A[0]) * k, hy = A[1] + (B[1] - A[1]) * k;
+          x.beginPath(); x.moveTo(...A); x.lineTo(hx, hy); x.stroke(); x.beginPath(); x.arc(hx, hy, 3.5, 0, 7); x.fill();
+        }
+        x.fillRect(f[0] - c / 2, f[1] - c / 2, c, c); q = f;
+      }
+      const [dx, dy, r] = VUES[i].d;
+      x.setLineDash([5, 4]); x.beginPath(); x.arc(X(o + dx), Y(dy), r * Z, -Math.PI / 2, -Math.PI / 2 - 2 * Math.PI * out(p(u, 0.1, 1)), true); x.stroke();
+    }
+  };
+  // Animation seulement quand elle est à l'écran ; image fixe si le visiteur a désactivé les animations.
+  const calme = matchMedia('(prefers-reduced-motion: reduce)');
+  let vu = false, id = 0, avant = 0;
+  const pas = (ms) => { t += Math.min(0.05, (ms - avant) / 1000); avant = ms; draw(); id = requestAnimationFrame(pas); };
+  const etat = () => { cancelAnimationFrame(id); if (calme.matches) { t = 1.2; draw(); } else if (vu) { avant = performance.now(); id = requestAnimationFrame(pas); } };
+  new ResizeObserver(() => { const d = devicePixelRatio || 1; W = cv.clientWidth; H = cv.clientHeight; cv.width = W * d; cv.height = H * d; x.setTransform(d, 0, 0, d, 0, 0); draw(); }).observe(cv);
+  new IntersectionObserver(([e]) => { vu = e.isIntersecting; if (W) etat(); }, { threshold: 0.15 }).observe(cv);
+  calme.addEventListener('change', etat);
 })();
 </script>
 </body>
