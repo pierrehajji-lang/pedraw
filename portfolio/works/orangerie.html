@@ -208,7 +208,8 @@
     const cx = a[0] + (b[0] - a[0]) * k, cy = a[1] + (b[1] - a[1]) * k, Z = H / HAUT, X = (u) => W / 2 + (u - cx) * Z, Y = (v) => H / 2 - (v - cy) * Z;
     x.clearRect(0, 0, W, H);
     x.strokeStyle = x.fillStyle = ACC; x.lineWidth = 1; x.setLineDash([5, 5]);
-    for (const v of [0, 500]) { x.beginPath(); x.moveTo(0, Y(v)); x.lineTo(W, Y(v)); x.stroke(); }
+    // haut et bas réels des lettres rondes (elles dépassent de 14 la ligne de base et la hauteur d'x)
+    for (const v of [-14, 514]) { x.beginPath(); x.moveTo(0, Y(v)); x.lineTo(W, Y(v)); x.stroke(); }
     const m0 = Math.max(0, Math.floor(cx / MOT) - 1);
     for (let m = m0; m < m0 + 3; m++) for (const l in G) {
       const o = m * MOT + X0[l];
